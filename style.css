@@ -30,7 +30,7 @@ h1,h2{margin:0 0 34px;font:400 clamp(58px,6.7vw,98px)/.95 'Oswald','Arial Narrow
   @media (hover:hover){.motion-ready .art-stack figure:hover img{transform:translateY(var(--image-shift, 0%)) scale(1.09)}}
 }
 .contact{grid-column:1;grid-row:2;align-self:end;padding-bottom:clamp(70px,7vw,110px)}
-.contact-items{display:flex;gap:40px;font:400 18px/1.3 'Oswald','Arial Narrow',sans-serif;letter-spacing:.05em}.contact-items span{cursor:default}
+.contact-items{display:flex;flex-wrap:wrap;gap:12px 40px;font:400 18px/1.3 'Oswald','Arial Narrow',sans-serif;letter-spacing:.05em}.contact-items span{cursor:default}
 .outside-break{display:none}.outside-separator{font-style:normal}
 .outside{height:clamp(170px,19.5vw,360px);background:#262626;position:relative;color:#e5e5e5}.outside span{position:absolute;top:50%;left:var(--gutter);transform:translateY(-50%);font:clamp(11px,1.15vw,17px) 'Oswald',sans-serif;letter-spacing:.3em}
 @media (min-width:701px){.art-stack{margin-bottom:calc(-1 * clamp(170px,19.5vw,360px))}}
