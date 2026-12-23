@@ -21,7 +21,7 @@ h1,h2{margin:0 0 34px;font:400 clamp(58px,6.7vw,98px)/.95 'Oswald','Arial Narrow
 .manifesto-copy{font-family:'Oswald','Arial Narrow',sans-serif;font-size:clamp(16px,1.25vw,19px);line-height:1.42;letter-spacing:.035em}
 .manifesto-copy p{margin:0 0 1.2em;transition:color .7s ease;color:#aaa}
 .manifesto-copy p.in-view{color:#e5e5e5}
-.manifesto-copy p.emphasis{font-size:1.167em;font-weight:600;line-height:1.3;color:#969696;transition:color 1s ease}.manifesto-copy p.emphasis.in-view{color:#f2f2f2}.manifesto-copy strong{font-weight:600}
+.manifesto-copy p.emphasis{font-size:1.167em;font-weight:400;line-height:1.3;color:#969696;transition:color 1s ease}.manifesto-copy p.emphasis.in-view{color:#f2f2f2}.manifesto-copy strong{font-weight:600}
 .art-stack{grid-column:2;grid-row:1 / span 2;position:relative;z-index:2;margin-right:calc(-1 * var(--gutter));margin-top:0;align-self:start}
 .art-stack figure{margin:0;aspect-ratio:1;overflow:hidden;background:#171717}
 .art-stack img{display:block;width:100%;height:100%;object-fit:cover;transition:transform 1.2s cubic-bezier(.2,.7,.2,1)}
