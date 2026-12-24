@@ -24,39 +24,65 @@ function setupTouchLoop() {
   const firstSection = main.firstElementChild;
   const next = createLoopCopy(main);
   const previous = next.cloneNode(true);
+  next.hidden = true;
+  previous.hidden = true;
+  main.style.overflowAnchor = 'none';
   main.prepend(previous);
   main.append(next);
 
+  const root = document.scrollingElement;
+  const edgeTolerance = 2;
   const pageTop = element => element.getBoundingClientRect().top + window.scrollY;
-  if (!location.hash) {
-    window.scrollTo({ top: pageTop(firstSection), behavior: 'instant' });
-  }
+  const scrollInstantly = top => window.scrollTo({ top, behavior: 'instant' });
 
   let touching = false;
   let settleTimer;
   function settle() {
     clearTimeout(settleTimer);
-    if (touching) return;
+    if (touching || (previous.hidden && next.hidden)) return;
     settleTimer = setTimeout(() => {
       const current = window.scrollY;
-      const start = pageTop(firstSection);
-      const end = pageTop(next);
-      const pageHeight = end - start;
+      const viewportHeight = root.clientHeight;
 
-      // Swap identical views once the swipe and its momentum have finished.
-      if (current < start) {
-        window.scrollTo({ top: current + pageHeight, behavior: 'instant' });
-      } else if (current >= end) {
-        window.scrollTo({ top: current - pageHeight, behavior: 'instant' });
+      // Swap copies only when the entire viewport is inside one page.
+      if (!previous.hidden) {
+        const seam = pageTop(firstSection);
+        if (current >= seam) {
+          previous.hidden = true;
+          scrollInstantly(current - seam);
+        } else if (current + viewportHeight <= seam) {
+          previous.hidden = true;
+          scrollInstantly(current);
+        }
+      } else {
+        const seam = pageTop(next);
+        if (current >= seam) {
+          next.hidden = true;
+          scrollInstantly(current - seam);
+        } else if (current + viewportHeight <= seam) {
+          next.hidden = true;
+        }
       }
     }, 160);
   }
 
   window.addEventListener('scroll', settle, { passive: true });
-  window.addEventListener('touchstart', () => {
+  window.addEventListener('touchstart', event => {
     touching = true;
     clearTimeout(settleTimer);
+    if (event.touches.length !== 1 || !previous.hidden || !next.hidden) return;
+
+    // An ordinary swipe stops at the physical edge. Only a new touch
+    // starting at that edge opens the next stretch of scrollable page.
+    const current = window.scrollY;
+    if (current <= edgeTolerance) {
+      previous.hidden = false;
+      scrollInstantly(pageTop(firstSection) + Math.max(0, current));
+    } else if (current + root.clientHeight >= root.scrollHeight - edgeTolerance) {
+      next.hidden = false;
+    }
   }, { passive: true });
+
   const endTouch = event => {
     touching = event.touches.length > 0;
     settle();
