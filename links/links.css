@@ -6,9 +6,9 @@
 .links-list{display:grid;gap:8px}
 .link-card{min-height:85px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;padding:18px 24px;background:#151515;transition:background .25s,color .25s}
 .link-name{font:400 clamp(23px,3vw,32px)/1 'Oswald','Arial Narrow',sans-serif;letter-spacing:.035em}
-.link-arrow{font:400 22px/1 Arial,sans-serif;transition:transform .25s}
+.link-arrow{width:18px;height:18px;display:block;transition:transform .25s}
 .link-card:hover,.link-card:focus-visible{background:#e5e5e5;color:#050505}
 .link-card:hover .link-arrow,.link-card:focus-visible .link-arrow{transform:translate(3px,-3px)}
 .link-card:focus-visible,.links-space nav a:focus-visible,.links-space .brand:focus-visible{outline:2px solid #fff;outline-offset:4px}
 .links-footer{flex:none}
-@media(max-width:700px){.links-main{margin:75px auto 90px}.links-intro h1{font-size:clamp(21px,5.65vw,39px);margin-bottom:32px}.link-card{min-height:76px;padding:16px}.link-name{font-size:24px}.link-arrow{font-size:19px}}
+@media(max-width:700px){.links-main{margin:75px auto 90px}.links-intro h1{font-size:clamp(21px,5.65vw,39px);margin-bottom:32px}.link-card{min-height:76px;padding:16px}.link-name{font-size:24px}.link-arrow{width:16px;height:16px}}
