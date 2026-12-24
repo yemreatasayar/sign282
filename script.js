@@ -1,7 +1,68 @@
-// Leave touch scrolling and momentum to the browser.
-const nativeScroll = matchMedia('(max-width: 700px), (pointer: coarse)');
-if (!nativeScroll.matches) {
+const touchLayout = matchMedia('(max-width: 700px), (pointer: coarse)');
+if (touchLayout.matches) {
+  setupTouchLoop();
+} else {
   setupDesktopScroll();
+}
+
+function createLoopCopy(main) {
+  const loopCopy = document.createElement('div');
+  loopCopy.className = 'loop-copy';
+  loopCopy.setAttribute('aria-hidden', 'true');
+  loopCopy.inert = true;
+  Array.from(main.children).forEach(section => {
+    const copy = section.cloneNode(true);
+    copy.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));
+    if (copy.hasAttribute('id')) copy.removeAttribute('id');
+    loopCopy.appendChild(copy);
+  });
+  return loopCopy;
+}
+
+function setupTouchLoop() {
+  const main = document.querySelector('main');
+  const firstSection = main.firstElementChild;
+  const next = createLoopCopy(main);
+  const previous = next.cloneNode(true);
+  main.prepend(previous);
+  main.append(next);
+
+  const pageTop = element => element.getBoundingClientRect().top + window.scrollY;
+  if (!location.hash) {
+    window.scrollTo({ top: pageTop(firstSection), behavior: 'instant' });
+  }
+
+  let touching = false;
+  let settleTimer;
+  function settle() {
+    clearTimeout(settleTimer);
+    if (touching) return;
+    settleTimer = setTimeout(() => {
+      const current = window.scrollY;
+      const start = pageTop(firstSection);
+      const end = pageTop(next);
+      const pageHeight = end - start;
+
+      // Swap identical views once the swipe and its momentum have finished.
+      if (current < start) {
+        window.scrollTo({ top: current + pageHeight, behavior: 'instant' });
+      } else if (current >= end) {
+        window.scrollTo({ top: current - pageHeight, behavior: 'instant' });
+      }
+    }, 160);
+  }
+
+  window.addEventListener('scroll', settle, { passive: true });
+  window.addEventListener('touchstart', () => {
+    touching = true;
+    clearTimeout(settleTimer);
+  }, { passive: true });
+  const endTouch = event => {
+    touching = event.touches.length > 0;
+    settle();
+  };
+  window.addEventListener('touchend', endTouch, { passive: true });
+  window.addEventListener('touchcancel', endTouch, { passive: true });
 }
 
 function setupDesktopScroll() {
@@ -46,17 +107,8 @@ function setupDesktopScroll() {
   // Keep the real end of the page as a stopping point. A separate gesture
   // reveals a visual copy and carries it upward to the top of the viewport.
   const main = document.querySelector('main');
-  const loopCopy = document.createElement('div');
-  loopCopy.className = 'loop-copy';
-  loopCopy.setAttribute('aria-hidden', 'true');
-  loopCopy.inert = true;
+  const loopCopy = createLoopCopy(main);
   loopCopy.hidden = true;
-  Array.from(main.children).forEach(section => {
-    const copy = section.cloneNode(true);
-    copy.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));
-    if (copy.hasAttribute('id')) copy.removeAttribute('id');
-    loopCopy.appendChild(copy);
-  });
   main.appendChild(loopCopy);
   const reverseCopy = loopCopy.cloneNode(true);
   reverseCopy.hidden = true;
