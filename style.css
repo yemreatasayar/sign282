@@ -67,3 +67,8 @@ h1,h2{margin:0 0 34px;font:400 clamp(58px,6.7vw,98px)/.95 'Oswald','Arial Narrow
 /* Keep page scrolling available without displaying the browser scrollbar. */
 html{scrollbar-width:none;-ms-overflow-style:none}
 html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
+
+/* Keep the homepage text steady during native scrolling. */
+@media (max-width:700px), (pointer:coarse){
+  .manifesto-copy p,.manifesto-copy p.emphasis{color:var(--ink);transition:none}
+}
