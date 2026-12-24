@@ -47,7 +47,7 @@ h1,h2{margin:0 0 34px;font:400 clamp(58px,6.7vw,98px)/.95 'Oswald','Arial Narrow
   .art-stack{margin-left:clamp(88px,23vw,120px)}
   .outside-break{display:block}
   .outside-separator{display:none}
-  .outside span{font-size:10px;letter-spacing:.2em;line-height:1.6}
+  .outside span{font-size:15px;letter-spacing:.2em;line-height:1.6}
   .art-stack figure:last-child{margin-bottom:-180px}
 }
 
@@ -60,7 +60,7 @@ h1,h2{margin:0 0 34px;font:400 clamp(58px,6.7vw,98px)/.95 'Oswald','Arial Narrow
   .hero-details{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin-top:12px;font-size:clamp(14px,4.4vw,25px);line-height:1.2}
 }
 @media (max-width:700px){
-  .brand,.brand:hover,.brand:focus-visible{width:44px}
+  .brand,.brand:hover,.brand:focus-visible{width:46px}
   .brand img{width:144px}
   .hero-art-mobile img:nth-child(2){width:50.56%}
 }
