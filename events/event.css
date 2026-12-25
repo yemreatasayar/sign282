@@ -1,0 +1,251 @@
+.event-page {
+  --event-red: #db3635;
+  --event-ink: var(--ink);
+  --event-rule: #555;
+  background: var(--black);
+  color: var(--event-ink);
+  font: 400 clamp(16px, 1.25vw, 19px)/1.55 'Oswald', 'Arial Narrow', sans-serif;
+  letter-spacing: .05em;
+}
+
+.event-inset {
+  padding-inline: var(--gutter);
+}
+
+.event-hero {
+  isolation: isolate;
+  position: relative;
+  --status-size: clamp(14px, 1.25vw, 18px);
+  --status-gap: clamp(18px, 2vw, 28px);
+  margin-top: 0;
+  min-height: calc(50vw * 1004 / 1200);
+}
+
+.event-hero::before {
+  position: absolute;
+  inset: calc(var(--status-size) + var(--status-gap)) 0 auto;
+  border-top: 1px solid var(--event-red);
+  content: '';
+}
+
+.event-status {
+  position: absolute;
+  top: 0;
+  left: var(--gutter);
+  color: var(--event-red);
+  font-size: var(--status-size);
+  line-height: 1;
+}
+
+.event-status.is-past {
+  color: var(--ink);
+}
+
+.event-art {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto 50%;
+  margin: 0;
+  overflow: hidden;
+  background: #10191e;
+}
+
+.event-art img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.event-intro {
+  position: relative;
+  padding-top: calc(var(--status-size) + 2 * var(--status-gap));
+}
+
+.event-intro h1 {
+  margin: 0 0 .24em;
+  color: var(--event-red);
+  font: 700 clamp(46px, 7.8vw, 130px)/1.05 'Oswald', 'Arial Narrow', sans-serif;
+  letter-spacing: -.04em;
+  text-transform: uppercase;
+}
+
+.event-details,
+.event-lineup {
+  margin: 0;
+  font-size: clamp(21px, 2.45vw, 38px);
+  line-height: 1.15;
+  letter-spacing: -.025em;
+  text-transform: uppercase;
+}
+
+.event-lineup {
+  margin-top: clamp(28px, 3vw, 50px);
+}
+
+.event-lineup h2 {
+  margin: 0 0 .28em;
+  color: var(--event-red);
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+.event-lineup ul,
+.event-rules ul {
+  margin: 0;
+  list-style: none;
+}
+
+.event-lineup ul {
+  padding: 0;
+  font-size: .86em;
+  line-height: 1.35;
+}
+
+.event-section {
+  margin-top: clamp(50px, 4.7vw, 78px);
+}
+
+.event-section h2 {
+  margin: 0 0 .6em;
+  color: var(--event-red);
+  font-size: clamp(36px, 4.22vw, 68px);
+  letter-spacing: .03em;
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+
+.event-section p {
+  margin-block: 0 1em;
+}
+
+.event-schedule dl {
+  margin: 0;
+  border-bottom: 1px solid var(--event-rule);
+}
+
+.event-slot {
+  display: grid;
+  grid-template-columns: minmax(0, 40.7%) 1fr;
+  gap: 12px;
+  padding-block: .58em;
+}
+
+.event-slot + .event-slot {
+  border-top: 1px solid var(--event-rule);
+}
+
+.event-slot dd {
+  margin: 0;
+}
+
+.event-slot-final {
+  color: var(--event-red);
+  font-weight: 600;
+}
+
+.event-slot-final span {
+  display: block;
+  color: var(--event-ink);
+  font-weight: 400;
+}
+
+.event-rules ul {
+  padding-block: 0 .5em;
+}
+
+.event-rules li + li {
+  margin-top: .42em;
+}
+
+.event-rules .event-crew {
+  margin: 0;
+  padding-block: .25em 0;
+  color: var(--event-red);
+  font-size: clamp(19px, 1.75vw, 28px);
+  text-transform: uppercase;
+}
+
+.event-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 30px 36px;
+  min-height: clamp(170px, 19.5vw, 360px);
+  margin-top: clamp(36px, 4vw, 64px);
+  padding-block: 36px;
+  background: #262626;
+}
+
+.event-footer > span {
+  font: clamp(11px, 1.15vw, 17px) 'Oswald', sans-serif;
+  letter-spacing: .3em;
+}
+
+@media (max-width: 700px) {
+  .event-footer > span {
+    font-size: 15px;
+    letter-spacing: .2em;
+    line-height: 1.6;
+  }
+}
+
+.event-page a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+
+@media (max-width: 700px) {
+  .event-hero {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 28px;
+    margin-top: 75px;
+  }
+
+  .event-intro h1 {
+    font-size: clamp(46px, 10.2vw, 72px);
+  }
+
+  .event-art {
+    position: static;
+    margin-inline: calc(-1 * var(--gutter));
+  }
+
+  .event-slot {
+    letter-spacing: .015em;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .event-intro {
+    animation: event-rise .7s ease-out both;
+  }
+
+  .event-art img {
+    animation: event-image-in 1.2s ease-out both;
+    transition: transform .75s ease-out;
+  }
+
+  @media (hover: hover) {
+    .event-art:hover img {
+      transform: scale(1.025);
+    }
+
+    .event-slot {
+      transition: background-color .25s ease-out;
+    }
+
+    .event-slot:hover {
+      background-color: #1b1717;
+    }
+  }
+
+  @keyframes event-rise {
+    from { opacity: 0; transform: translateY(9px); }
+  }
+
+  @keyframes event-image-in {
+    from { opacity: .35; }
+  }
+}
