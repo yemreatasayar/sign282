@@ -33,6 +33,11 @@ h1,h2{margin:0 0 34px;font:400 clamp(58px,6.7vw,98px)/.95 'Oswald','Arial Narrow
 .contact-items{display:flex;flex-wrap:wrap;gap:12px 40px;font:400 18px/1.3 'Oswald','Arial Narrow',sans-serif;letter-spacing:.05em}.contact-items span{cursor:default}
 .outside-break{display:none}.outside-separator{font-style:normal}
 .outside{height:clamp(170px,19.5vw,360px);background:#262626;position:relative;color:#e5e5e5}.outside span{position:absolute;top:50%;left:var(--gutter);transform:translateY(-50%);font:clamp(11px,1.15vw,17px) 'Oswald',sans-serif;letter-spacing:.3em}
+/* Let the grey footer continue beyond the last artwork before the loop. */
+.home-footer{
+  box-sizing:content-box;
+  border-bottom:clamp(64px,9vw,144px) solid #262626;
+}
 @media (min-width:701px){.art-stack{margin-bottom:calc(-1 * clamp(170px,19.5vw,360px))}}
 @media (max-width:700px){.header{height:110px}.header nav{font-size:16px;padding-top:18px}.brand{height:60px}.hero-art{width:100%;max-width:none}.hero-details{font-size:clamp(13px,3.2vw,20px);gap:12px}.content-grid{display:flex;flex-direction:column;padding-top:75px}.manifesto{padding-bottom:38px}.manifesto-copy{font-family:'Oswald','Arial Narrow',sans-serif;font-size:17px;line-height:1.5}.art-stack{margin:0 calc(-1 * var(--gutter)) 0 15%;order:2}.contact{order:1;padding:20px 0 70px}.contact-items{font-size:16px;gap:28px}.art-stack figure:last-child{margin-bottom:-100px;position:relative;z-index:2}.outside{height:180px}.outside span{top:50%}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}.manifesto-copy p,.manifesto-copy p.emphasis{color:#e5e5e5}}
