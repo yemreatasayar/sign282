@@ -1,3 +1,11 @@
+// Disable the browser's image menu and drag gesture on the artwork.
+document.addEventListener('contextmenu', event => {
+  if (event.target.closest('.art-stack')) event.preventDefault();
+});
+document.addEventListener('dragstart', event => {
+  if (event.target.closest('.art-stack')) event.preventDefault();
+});
+
 const touchLayout = matchMedia('(max-width: 700px), (pointer: coarse)');
 if (touchLayout.matches) {
   setupTouchLoop();
