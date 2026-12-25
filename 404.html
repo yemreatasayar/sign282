@@ -13,9 +13,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/style.css">
   <style>
-    html,body{height:100%;overflow:hidden;overscroll-behavior:none}
-    body{background:#2a2a2a}.error-page{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}.error-main{background:#0d0d0d;padding:0 var(--gutter) 9.4vw;min-height:0;flex:1;display:flex;flex-direction:column}.error-main .header{width:100%}.error-art{display:block;width:100%;height:auto;min-height:0;max-height:100%;object-fit:contain;margin:auto 0}.error-footer{height:min(19.36vw,30%);flex:none;display:flex;align-items:center;padding:0 var(--gutter);font:clamp(11px,1.25vw,18px) 'Oswald',sans-serif;letter-spacing:.25em}.error-main nav a:focus-visible{outline:2px solid currentColor;outline-offset:6px}
-    @media(max-width:700px){.error-main{padding-bottom:12vw}.error-footer{height:30%}}
+    body{background:#2a2a2a}.error-page{min-height:100svh;display:flex;flex-direction:column}.error-main{background:#0d0d0d;padding:0 var(--gutter) 9.4vw;min-height:49.76vw;flex:1;display:flex;flex-direction:column}.error-main .header{width:100%}.error-art{display:block;width:100%;height:auto;margin:auto 0;max-height:none}.error-footer{min-height:19.36vw;display:flex;align-items:center;padding:0 var(--gutter);font:clamp(11px,1.25vw,18px) 'Oswald',sans-serif;letter-spacing:.25em}.error-main nav a:focus-visible{outline:2px solid currentColor;outline-offset:6px}
+    @media(max-width:700px){.error-art{max-height:none}.error-main{min-height:70svh;padding-bottom:12vw}.error-footer{min-height:30svh}}
   </style>
 </head>
 <body><main class="error-page"><div class="error-main"><header class="header"><a class="brand" href="/" aria-label="Sign282, home"><img src="/assets/logo.svg" alt="Sign282"></a><nav aria-label="Main navigation"><a href="/">home</a></nav></header><h1 style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">404 — Page not found</h1><img class="error-art" src="/assets/404.svg" alt=""></div><footer class="error-footer">SIGN282 &nbsp;•&nbsp; BERLIN</footer></main></body>
