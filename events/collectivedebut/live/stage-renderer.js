@@ -1,0 +1,151 @@
+'use strict';
+
+// Endpoints are projected in the original 1920 × 1080 scene coordinates.
+const stageAxes = [
+  [[374.047,891.706],[650.823,161.56]],
+  [[620.807,882.402],[904.73,161.077]],
+  [[861.662,873.321],[1152.302,160.606]],
+  [[1100.136,882.402],[1404.732,161.077]],
+  [[1344.455,891.706],[1663.621,161.56]]
+];
+
+async function createStageRenderer(canvas) {
+  const gl = canvas.getContext('webgl2', {alpha:false, antialias:false, powerPreference:'high-performance'});
+  if (!gl) throw Error('WebGL 2 unavailable. Enable hardware acceleration in Chrome.');
+
+  function shader(kind, source) {
+    const result = gl.createShader(kind);
+    gl.shaderSource(result, source);
+    gl.compileShader(result);
+    if (!gl.getShaderParameter(result, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(result));
+    return result;
+  }
+
+  const vertex = `#version 300 es
+    in vec2 aPos;
+    out vec2 uv;
+    void main() {
+      gl_Position=vec4(aPos,0.,1.);
+      uv=vec2((aPos.x+1.)*.5,(1.-aPos.y)*.5);
+    }`;
+  const axes = stageAxes.map(([a,b]) => {
+    const point = p => 'vec2(' + (p[0]/1920).toFixed(7) + ',' + (p[1]/1080).toFixed(7) + ')';
+    return 'tubePosition(uv,' + point(a) + ',' + point(b) + ')';
+  });
+  const fragment = `#version 300 es
+    precision highp float;
+    in vec2 uv;
+    out vec4 outColor;
+    uniform sampler2D baseTex;
+    uniform sampler2D lamp0;
+    uniform sampler2D lamp1;
+    uniform sampler2D lamp2;
+    uniform sampler2D lamp3;
+    uniform sampler2D lamp4;
+    uniform vec3 hue[5];
+    uniform float strength[5];
+    uniform vec2 motion[5];
+    uniform vec4 flow[5];
+
+    vec2 tubePosition(vec2 point, vec2 a, vec2 b) {
+      // Correct for the scene's aspect ratio before projecting onto a tube.
+      vec2 scale=vec2(1920.,1080.);
+      vec2 direction=(b-a)*scale;
+      vec2 relative=(point-a)*scale;
+      float position=dot(relative,direction)/dot(direction,direction);
+      float distance=length(relative-position*direction);
+      return vec2(clamp(position,0.,1.),distance);
+    }
+
+    vec3 pass(sampler2D tex,vec3 color,float intensity,vec2 tube,vec2 wave,vec4 fronts) {
+      float along=tube.x;
+      vec2 map=texture(tex,uv).rg;
+      // Keep the tube filled from its base and let the soft leading edge travel upward.
+      float reach=max(pow(clamp(intensity,0.,1.),1.8),wave.x*sqrt(wave.y));
+      float height=mix(.60,1.04,reach);
+      float fill=1.-smoothstep(height-.035,height+.025,along);
+      float edge=(1.-smoothstep(0.,.10,abs(along-height)))*fill;
+      float modulation=mix(.045, .84, fill)+.16*edge*wave.y;
+      if (fronts.z+fronts.w>0.) {
+        vec2 distances=vec2(along,1.-along)-fronts.xy;
+        vec2 fills=1.-smoothstep(vec2(-.045),vec2(.025),distances);
+        vec2 heads=1.-smoothstep(vec2(0.),vec2(.11),abs(distances));
+        modulation=.045+min(1.05,dot(fronts.zw,fills*.82+heads*.18));
+      }
+      // Amplify the original rendered light field and its reflected contribution.
+      // Keep the colored component distinct from the white fluorescent core.
+      float cap=smoothstep(.949,.955,along);
+      float body=1.-smoothstep(8.,16.,tube.y);
+      float capMask=1.-cap*body;
+      return intensity*modulation*capMask*(map.r*map.r*22.*color+vec3(map.g*map.g*4.));
+    }
+    vec3 linearize(vec3 x) {
+      return mix(x/12.92,pow((x+.055)/1.055,vec3(2.4)),step(vec3(.04045),x));
+    }
+    vec3 srgb(vec3 x) {
+      return mix(12.92*x,1.055*pow(x,vec3(1./2.4))-.055,step(vec3(.0031308),x));
+    }
+    void main() {
+      vec3 base=texture(baseTex,uv).rgb;
+      vec3 col=-log(max(vec3(1e-6),1.-linearize(base)))/.94;
+      ${axes.map((axis,i) => `col+=pass(lamp${i},hue[${i}],strength[${i}],${axis},motion[${i}],flow[${i}]);`).join('\n')}
+      col=1.-exp(-.94*max(col,vec3(0.)));
+      outColor=vec4(clamp(srgb(col),0.,1.),1.);
+    }`;
+  const program = gl.createProgram();
+  gl.attachShader(program, shader(gl.VERTEX_SHADER, vertex));
+  gl.attachShader(program, shader(gl.FRAGMENT_SHADER, fragment));
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+  const buffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,-1, 1,1, -1,1]), gl.STATIC_DRAW);
+  const attribute = gl.getAttribLocation(program, 'aPos');
+  gl.enableVertexAttribArray(attribute);
+  gl.vertexAttribPointer(attribute, 2, gl.FLOAT, false, 0, 0);
+
+  const files = ['base-detailed-dark.png', ...Array.from({length:5}, (_,i) => 'tube-'+(i+1)+'.png')];
+  const images = await Promise.all(files.map(file => new Promise((resolve,reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(Error('Could not load assets/'+file));
+    image.src = 'assets/'+file;
+  })));
+  gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  images.forEach((image,i) => {
+    gl.activeTexture(gl.TEXTURE0+i);
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
+    gl.uniform1i(gl.getUniformLocation(program, i ? 'lamp'+(i-1) : 'baseTex'),i);
+  });
+  const level = gl.getUniformLocation(program, 'strength[0]');
+  const color = gl.getUniformLocation(program, 'hue[0]');
+  const movement = gl.getUniformLocation(program, 'motion[0]');
+  const flowLocation = gl.getUniformLocation(program, 'flow[0]');
+  const still = new Float32Array(10);
+  const noFronts = new Float32Array(20);
+
+  return {
+    draw(strengths, hues, motion, blackout = false, fronts = null) {
+      if (gl.isContextLost()) return;
+      gl.viewport(0,0,canvas.width,canvas.height);
+      if (blackout) {
+        gl.clearColor(0,0,0,1);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        return;
+      }
+      gl.useProgram(program);
+      gl.uniform1fv(level, strengths);
+      gl.uniform3fv(color, hues);
+      gl.uniform2fv(movement, motion || still);
+      gl.uniform4fv(flowLocation, fronts || noFronts);
+      gl.drawArrays(gl.TRIANGLES,0,6);
+    }
+  };
+}
