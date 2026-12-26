@@ -1,9 +1,9 @@
 'use strict';
 
-const CACHE = 'sign282-live-2026-12-26-v1';
+const CACHE = 'sign282-live-2026-12-26-v2';
 const ASSETS = [
   './', './index.html', './app.js', './audio-worklet.js', './spectrum.js',
-  './stage-renderer.js', './projection.html', './projection.js',
+  './stage-renderer.js',
   './assets/base-detailed-dark.png', './assets/tube-1.png', './assets/tube-2.png',
   './assets/tube-3.png', './assets/tube-4.png', './assets/tube-5.png'
 ];

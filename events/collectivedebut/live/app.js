@@ -19,15 +19,6 @@ const panel = $('panel');
 const computerButton = $('computer');
 const spectrum = new LightSpectrum();
 const autoColor = new LightColor(colors);
-const channel = new BroadcastChannel('sign282-stage');
-let projection = null;
-let relayAvailable = false;
-let relayActive = false;
-let relayBusy = false;
-let relayViewer = false;
-let previewPaused = false;
-let lastRelayFrame = 0;
-let commands = null;
 const levels = new Float32Array(5);
 const strengths = new Float32Array(5);
 const hues = new Float32Array(15);
@@ -53,7 +44,6 @@ async function initStage() {
   ready = true;
   inputButton.disabled = false;
   computerButton.disabled = !navigator.mediaDevices?.getDisplayMedia;
-  $('projection').disabled = false;
   message('Ready · choose an audio source');
   requestAnimationFrame(frame);
 }
@@ -84,9 +74,6 @@ function handleAudio(active, data) {
   const now = performance.now() / 1000;
   if (data.type === 'spectrum') {
     spectrum.update(data.bands);
-    if (document.hidden && (relayActive || (projection && !projection.closed))) {
-      frame(now * 1000, false);
-    }
     return;
   }
   const time = now - Math.max(0, active.context.currentTime - data.time);
@@ -150,40 +137,10 @@ function frame(ms, schedule = true) {
     }
   }
 
-  const pausePreview = relayViewer || Boolean(projection && !projection.closed);
-  if (pausePreview !== previewPaused) {
-    previewPaused = pausePreview;
-    canvas.style.visibility = pausePreview ? 'hidden' : '';
-  }
   const fronts = color === 'flow' ? flow : null;
-  if (ready && !document.hidden && !pausePreview) renderer.draw(strengths, hues, motion, blackout, fronts);
-  if (projection && !projection.closed) {
-    channel.postMessage({type:'frame', strengths, hues, motion, blackout, flow:fronts});
-  }
-  if (relayActive && !relayBusy && now - lastRelayFrame >= 1 / 30) {
-    lastRelayFrame = now;
-    relayBusy = true;
-    fetch('./projection/frame', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({type:'frame', strengths: Array.from(strengths), hues: Array.from(hues),
-        motion: Array.from(motion), blackout, flow:fronts && Array.from(fronts)})
-    }).then(response => {
-      if (!response.ok) throw Error('Projection relay unavailable');
-      relayViewer = response.headers.get('X-Projection-Connected') === '1';
-    }).catch(() => {
-      relayActive = false;
-      relayViewer = false;
-      message('Projection connection lost. Press Projection to reconnect.', true);
-    }).finally(() => { relayBusy = false; });
-  }
+  if (ready && !document.hidden) renderer.draw(strengths, hues, motion, blackout, fronts);
   if (schedule) requestAnimationFrame(frame);
 }
-
-// Keep sending frames when the projection window takes focus and Chrome pauses rAF here.
-setInterval(() => {
-  if (ready && document.hidden && (relayActive || (projection && !projection.closed))) frame(performance.now(), false);
-}, 33);
 
 let deviceRefresh = 0;
 
@@ -353,10 +310,6 @@ function toggleBlackout() {
 }
 
 async function fullscreen() {
-  if ((capture ?? pendingCapture)?.kind === 'computer') {
-    await openProjection();
-    return;
-  }
   try {
     if (document.fullscreenElement) await document.exitFullscreen();
     else await canvas.requestFullscreen({ navigationUI: 'hide' });
@@ -365,45 +318,6 @@ async function fullscreen() {
   }
 }
 
-async function detectRelay() {
-  if (!/Mac/i.test(navigator.platform || navigator.userAgent)) return;
-  try {
-    const response = await fetch('./projection/capabilities');
-    if (!response.ok) return;
-    const info = await response.json();
-    if (!info.relay || !info.safari) return;
-    commands = new EventSource('./projection/commands');
-    commands.addEventListener('blackout', toggleBlackout);
-    relayAvailable = true;
-  } catch {}
-}
-
-async function openProjection() {
-  if (relayAvailable) {
-    try {
-      const response = await fetch('./projection/open', {method:'POST'});
-      if (!response.ok) throw Error('Could not open Safari');
-      relayActive = true;
-      message('Projection opened in Safari · move it to the extended display and press F.');
-    } catch {
-      message('Could not open Safari projection. Check the local server and try again.', true);
-    }
-    return;
-  }
-  if (projection && !projection.closed) {
-    projection.focus();
-    return;
-  }
-  projection = window.open('./projection.html', 'sign282-projection', 'popup,width=960,height=540');
-  if (!projection) message('Allow popups to open the projection window.', true);
-  else message('Move Projection to the extended display, then press F there. Chrome may show a sharing indicator.');
-}
-
-channel.onmessage = ({data}) => {
-  if (data.type === 'ready') message('Projection connected · press F on the output display.');
-  if (data.type === 'blackout') toggleBlackout();
-};
-$('projection').onclick = openProjection;
 $('fullscreen').onclick = fullscreen;
 $('hide').onclick = toggleControls;
 $('blackout').onclick = toggleBlackout;
@@ -417,18 +331,7 @@ document.addEventListener('keydown', event => {
   if (key === 'f') fullscreen();
   if (key === 'b') toggleBlackout();
 });
-window.addEventListener('pagehide', () => {
-  stop();
-  channel.close();
-  commands?.close();
-  if (relayActive) {
-    fetch('./projection/frame', {
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({type:'frame', strengths:[0,0,0,0,0], hues:Array(15).fill(0), motion:Array(10).fill(0), blackout:true}),
-      keepalive:true
-    }).catch(() => {});
-  }
-});
+window.addEventListener('pagehide', () => stop());
 navigator.mediaDevices?.addEventListener?.('devicechange', () => refreshDevices().catch(() => {}));
 canvas.addEventListener('webglcontextlost', event => {
   event.preventDefault();
@@ -437,5 +340,4 @@ canvas.addEventListener('webglcontextlost', event => {
   if (document.fullscreenElement === canvas) document.exitFullscreen().catch(() => {});
 });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
-detectRelay();
 initStage().then(() => refreshDevices().catch(() => {})).catch(error => message(error.message, true));
