@@ -142,7 +142,7 @@ const FLOW_ORDER = [
   [0, 1, 2, 3, 4],
   [4, 3, 2, 1, 0]
 ];
-const FLOW_BASS = [0.55, 0.82, 1, 0.82, 0.55];
+const FLOW_BASS = [0, 0.78, 1, 0.78, 0];
 
 function flowTube(tube, age, beat, mix, pattern, energy, percussion, accent, flow, hues, palette) {
   const phrase = Math.floor(Math.max(0, beat) / 4) % FLOW_ORDER.length;
@@ -159,10 +159,13 @@ function flowTube(tube, age, beat, mix, pattern, energy, percussion, accent, flo
   const down = Math.min(1, Math.max(0, downPhase));
   const upHit = Math.sin(Math.PI * up) ** 0.8;
   const downHit = Math.sin(Math.PI * down) ** 0.8;
-  const bass = energy[0];
-  const melody = (energy[1 + tube % 3] * 0.7 + energy[1 + (tube + 1) % 3] * 0.3);
-  const shimmer = Math.min(1, percussion * 1.6 + energy[4] * 0.33);
-  const bottom = 0.23 + 0.31 * bass * FLOW_BASS[tube];
+  const outer = tube === 0 || tube === 4;
+  const bass = energy[0] * FLOW_BASS[tube];
+  const melody = outer ? (tube === 0 ? 0.7 * energy[1] + 0.3 * energy[2]
+    : 0.7 * energy[3] + 0.3 * energy[2]) : 0;
+  const shimmer = outer ? Math.min(1, percussion * 1.6 + energy[4] * 0.33) : 0;
+  const drive = outer ? Math.max(melody, shimmer) : bass;
+  const bottom = 0.23 + 0.31 * bass;
   const top = 0.12 + 0.42 * melody;
   const offset = tube * 4;
   flow[offset] = bottom + up * (1 - bottom) * Math.exp(-Math.max(0, upPhase - 1) * 2.8);
@@ -182,5 +185,6 @@ function flowTube(tube, age, beat, mix, pattern, energy, percussion, accent, flo
     hues[tube * 3 + channel] = color + (1 - color) * accent * 0.65;
   }
   return Math.min(1.35, 0.13 * melody + bass * (0.42 + FLOW_BASS[tube] * 0.36)
-    + 0.32 * Math.max(upHit, downHit) + percussion * 0.43 + release * 0.30 + accent * 0.40);
+    + drive * (0.32 * Math.max(upHit, downHit) + release * 0.30 + accent * 0.40)
+    + (outer ? percussion * 0.43 + shimmer * 0.28 : 0));
 }
