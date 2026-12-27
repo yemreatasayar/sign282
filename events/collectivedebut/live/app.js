@@ -307,7 +307,6 @@ function toggleControls() {
 
 function toggleBlackout() {
   blackout = !blackout;
-  $('blackout').setAttribute('aria-pressed', String(blackout));
 }
 
 async function fullscreen() {
@@ -321,7 +320,6 @@ async function fullscreen() {
 
 $('fullscreen').onclick = fullscreen;
 $('hide').onclick = toggleControls;
-$('blackout').onclick = toggleBlackout;
 document.addEventListener('fullscreenchange', () => {
   panel.hidden = Boolean(document.fullscreenElement) || hidden;
 });
