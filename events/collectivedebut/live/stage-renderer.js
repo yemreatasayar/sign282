@@ -74,42 +74,46 @@ async function createStageRenderer(canvas) {
       vec2 pixel=uv*vec2(1920.,1080.);
       float lane=clamp(floor((pixel.x+(pixel.y-200.)*.38-615.)/230.+.5),0.,4.);
       int i=int(lane);
-      vec2 offset=pixel-vec2(358.5+230.*lane,875.);
-      float along=dot(offset,vec2(.355,-.935))/722.;
+      vec2 offset=pixel-vec2(280.6+230.*lane,1080.);
+      float along=dot(offset,vec2(.355,-.935))/941.;
       float across=dot(offset,vec2(.935,.355));
-      float ends=smoothstep(-.004,.012,along)*(1.-smoothstep(.988,1.004,along));
-      if (ends<=0. || abs(across)>100. || strength[i]<=0.) return vec3(0.);
-      float level=strength[i];
+      float ends=(1.-smoothstep(.988,1.004,along))*(1.-smoothstep(66.,84.,abs(across)));
+      float loudest=max(max(strength[0],strength[1]),max(strength[2],max(strength[3],strength[4])));
+      if (ends<=0. || loudest<=0.) return vec3(0.);
+      float level=max(strength[i],loudest*.18);
+      float energy=clamp(level,0.,1.);
       vec2 wave=motion[i];
       vec4 fronts=flow[i];
-      float reach=mix(.42,1.03,max(pow(clamp(level,0.,1.),1.8),wave.x*sqrt(wave.y)));
-      float envelope=.055+.945*(1.-smoothstep(reach-.065,reach+.035,along));
+      float reach=mix(.42,1.03,max(pow(energy,1.8),wave.x*sqrt(wave.y)));
+      float envelope=.16+.84*(1.-smoothstep(reach-.065,reach+.035,along));
       if (fronts.z+fronts.w>0.) {
         vec2 distances=vec2(along,1.-along)-fronts.xy;
         vec2 fill=1.-smoothstep(vec2(-.045),vec2(.06),distances);
-        envelope=.045+min(1.05,dot(fill,fronts.zw));
+        envelope=.16+min(.94,dot(fill,fronts.zw));
       }
 
-      float trace=arcNoise(along*29.,lane)*(5.+7.*clamp(level,0.,1.))
+      float trace=arcNoise(along*29.,lane)*(5.+7.*energy)
         +arcNoise(along*86.+19.,lane)*3.2;
       float distance=abs(across-trace);
-      float core=exp(-distance*distance*.31);
-      float halo=exp(-distance*.16)*.36+exp(-distance*.044)*.13;
+      float width=mix(.9,2.9,sqrt(energy));
+      float core=exp(-pow(distance/width,2.));
+      float halo=exp(-distance/(5.+4.*energy))*.53+exp(-distance/(17.+7.*energy))*.23;
 
-      // Short forks peel away from the live channel and fade before the next segment.
-      float segment=along*10.;
+      // The short forks change length and side within each arc's own strip.
+      float segment=along*19.;
       float cell=floor(segment);
       float phase=fract(segment);
       float seed=grain(vec2(cell,lane+19.));
-      float side=seed>.5 ? 1. : -1.;
-      float forkDistance=abs(across-trace-side*phase*(20.+30.*seed)
+      float change=arcNoise(cell*.79+43.,lane);
+      float side=seed+change*.45>.5 ? 1. : -1.;
+      float activity=smoothstep(.02,.23,energy-seed*.70-change*.23);
+      float forkDistance=abs(across-trace-side*phase*(11.+29.*energy+9.*change)
         -3.*arcNoise(along*64.+38.,lane));
-      float fork=exp(-forkDistance*.76)*(1.-smoothstep(.18,.83,phase))
-        *smoothstep(.17,.95,level)*(.24+.54*seed);
+      float fork=exp(-forkDistance*.78)*(1.-smoothstep(.20,.87,phase))*activity;
       float pulse=1.-smoothstep(.02,.13,abs(fract(along-arcTime*.48+lane*.13)-.5));
-      vec3 tint=hue[i];
-      vec3 hot=mix(tint,vec3(1.),.66);
-      return level*envelope*ends*(tint*(halo+fork)+hot*core*(1.9+.9*pulse));
+      vec3 red=vec3(1.,.008,.014);
+      vec3 hot=vec3(1.,.87,.82);
+      return level*envelope*ends*(red*(halo+fork*.85)+hot*core*(2.5+.9*pulse));
     }
 
     float tubePosition(vec2 point, vec2 a, vec2 b) {
@@ -238,6 +242,7 @@ async function createStageRenderer(canvas) {
           gl.activeTexture(gl.TEXTURE0+i);
           gl.bindTexture(gl.TEXTURE_2D, textures[i && version2 ? i+5 : i]);
         }
+        canvas.dataset.version = version;
         activeVersion = version;
       }
       if (version === 'v3') gl.uniform1f(arcClock, performance.now()/1000);
