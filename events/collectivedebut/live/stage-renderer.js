@@ -55,6 +55,62 @@ async function createStageRenderer(canvas) {
     uniform vec2 motion[5];
     uniform vec4 flow[5];
     uniform bool sceneV2;
+    uniform bool sceneV3;
+    uniform float arcTime;
+
+    float grain(vec2 seed) {
+      return fract(sin(dot(seed,vec2(127.1,311.7)))*43758.5453);
+    }
+
+    float arcNoise(float along, float lane) {
+      vec2 p=vec2(along,arcTime*11.+lane*13.);
+      vec2 cell=floor(p);
+      vec2 blend=smoothstep(vec2(0.),vec2(1.),fract(p));
+      return mix(mix(grain(cell),grain(cell+vec2(1,0)),blend.x),
+        mix(grain(cell+vec2(0,1)),grain(cell+1.),blend.x),blend.y)-.5;
+    }
+
+    vec3 arcField() {
+      vec2 pixel=uv*vec2(1920.,1080.);
+      float lane=clamp(floor((pixel.x+(pixel.y-200.)*.38-615.)/230.+.5),0.,4.);
+      int i=int(lane);
+      vec2 offset=pixel-vec2(358.5+230.*lane,875.);
+      float along=dot(offset,vec2(.355,-.935))/722.;
+      float across=dot(offset,vec2(.935,.355));
+      float ends=smoothstep(-.004,.012,along)*(1.-smoothstep(.988,1.004,along));
+      if (ends<=0. || abs(across)>100. || strength[i]<=0.) return vec3(0.);
+      float level=strength[i];
+      vec2 wave=motion[i];
+      vec4 fronts=flow[i];
+      float reach=mix(.42,1.03,max(pow(clamp(level,0.,1.),1.8),wave.x*sqrt(wave.y)));
+      float envelope=.055+.945*(1.-smoothstep(reach-.065,reach+.035,along));
+      if (fronts.z+fronts.w>0.) {
+        vec2 distances=vec2(along,1.-along)-fronts.xy;
+        vec2 fill=1.-smoothstep(vec2(-.045),vec2(.06),distances);
+        envelope=.045+min(1.05,dot(fill,fronts.zw));
+      }
+
+      float trace=arcNoise(along*29.,lane)*(5.+7.*clamp(level,0.,1.))
+        +arcNoise(along*86.+19.,lane)*3.2;
+      float distance=abs(across-trace);
+      float core=exp(-distance*distance*.31);
+      float halo=exp(-distance*.16)*.36+exp(-distance*.044)*.13;
+
+      // Short forks peel away from the live channel and fade before the next segment.
+      float segment=along*10.;
+      float cell=floor(segment);
+      float phase=fract(segment);
+      float seed=grain(vec2(cell,lane+19.));
+      float side=seed>.5 ? 1. : -1.;
+      float forkDistance=abs(across-trace-side*phase*(20.+30.*seed)
+        -3.*arcNoise(along*64.+38.,lane));
+      float fork=exp(-forkDistance*.76)*(1.-smoothstep(.18,.83,phase))
+        *smoothstep(.17,.95,level)*(.24+.54*seed);
+      float pulse=1.-smoothstep(.02,.13,abs(fract(along-arcTime*.48+lane*.13)-.5));
+      vec3 tint=hue[i];
+      vec3 hot=mix(tint,vec3(1.),.66);
+      return level*envelope*ends*(tint*(halo+fork)+hot*core*(1.9+.9*pulse));
+    }
 
     float tubePosition(vec2 point, vec2 a, vec2 b) {
       // Correct for the scene's aspect ratio before projecting onto a tube.
@@ -106,9 +162,14 @@ async function createStageRenderer(canvas) {
       return mix(12.92*x,1.055*pow(x,vec3(1./2.4))-.055,step(vec3(.0031308),x));
     }
     void main() {
-      vec3 base=sceneV2 ? vec3(0.) : texture(baseTex,uv).rgb;
-      vec3 col=-log(max(vec3(1e-6),1.-linearize(base)))/.94;
+      vec3 col;
+      if (sceneV3) {
+        col=arcField();
+      } else {
+        vec3 base=sceneV2 ? vec3(0.) : texture(baseTex,uv).rgb;
+        col=-log(max(vec3(1e-6),1.-linearize(base)))/.94;
       ${stageAxes.map((points,i) => `col+=pass(lamp${i},hue[${i}],strength[${i}],sceneV2 ? ${axis(stageAxesV2[i])} : ${axis(points)},motion[${i}],flow[${i}]);`).join('\n')}
+      }
       col=1.-exp(-.94*max(col,vec3(0.)));
       outColor=vec4(clamp(srgb(col),0.,1.),1.);
     }`;
@@ -149,6 +210,8 @@ async function createStageRenderer(canvas) {
     gl.uniform1i(gl.getUniformLocation(program, i ? 'lamp'+(i-1) : 'baseTex'),i);
   }
   const scene = gl.getUniformLocation(program, 'sceneV2');
+  const sceneArc = gl.getUniformLocation(program, 'sceneV3');
+  const arcClock = gl.getUniformLocation(program, 'arcTime');
   let activeVersion;
   const level = gl.getUniformLocation(program, 'strength[0]');
   const color = gl.getUniformLocation(program, 'hue[0]');
@@ -170,12 +233,14 @@ async function createStageRenderer(canvas) {
       if (activeVersion !== version) {
         const version2 = version === 'v2';
         gl.uniform1i(scene, version2 ? 1 : 0);
+        gl.uniform1i(sceneArc, version === 'v3' ? 1 : 0);
         for (let i=0;i<6;i++) {
           gl.activeTexture(gl.TEXTURE0+i);
           gl.bindTexture(gl.TEXTURE_2D, textures[i && version2 ? i+5 : i]);
         }
         activeVersion = version;
       }
+      if (version === 'v3') gl.uniform1f(arcClock, performance.now()/1000);
       gl.uniform1fv(level, strengths);
       gl.uniform3fv(color, hues);
       gl.uniform2fv(movement, motion || still);
