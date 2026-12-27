@@ -7,7 +7,8 @@ function enablePhoneRemote(base = location.origin) {
   const dialog = $('phone-dialog');
   const trigger = $('pair-phone');
   const qr = $('phone-qr');
-  const link = $('phone-link');
+  const copy = $('copy-phone');
+  let pairingUrl;
   const revoke = $('revoke-phone');
   const status = $('phone-status');
   const applied = {};
@@ -45,26 +46,35 @@ function enablePhoneRemote(base = location.origin) {
       for (const key of ['version','color','brightness','sensitivity','blackout']) applied[key] = revision;
       if (image) qr.src = 'data:image/png;base64,' + image;
       qr.hidden = !image;
-      link.href = url;
-      link.textContent = url;
-      link.hidden = false;
+      pairingUrl = url;
+      copy.hidden = false;
+      copy.textContent = 'Copy link';
       revoke.hidden = false;
       paired = true;
       if (!events) {
         events = new EventSource(remoteUrl('events'));
         events.addEventListener('control', applyControls);
       }
-      status.textContent = image ? 'Scan the QR code on the same Wi-Fi.' : 'Open the link on your phone on the same Wi-Fi.';
+      status.textContent = image ? 'Scan the QR code on the same Wi-Fi.' : 'Copy the link and open it on your phone on the same Wi-Fi.';
     } catch {
       status.textContent = base === location.origin ? 'Could not pair. Check the Mac’s Wi-Fi and try again.'
         : 'Start the local Sign282 server with --remote and allow Chrome to connect to this device.';
+    }
+  };
+  copy.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(pairingUrl);
+      copy.textContent = 'Copied ✓';
+    } catch {
+      status.textContent = 'Could not copy the link. Check clipboard permissions and try again.';
     }
   };
   revoke.onclick = async () => {
     try {
       const response = await request('revoke', {method:'POST'});
       if (!response.ok) throw Error();
-      qr.hidden = link.hidden = revoke.hidden = true;
+      qr.hidden = copy.hidden = revoke.hidden = true;
+      pairingUrl = undefined;
       paired = false;
       dialog.close();
     } catch {
