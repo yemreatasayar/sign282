@@ -105,14 +105,22 @@ function frame(ms, schedule = true) {
   const active = beat >= 0 && sourceMode !== 'idle' && !signalSilent;
   const hold = active ? clamp((1.30 - age) / 0.40, 0, 1) : 0;
   const movementMix = clamp((sensitivity - 0.5) / 1.5, 0, 1);
-  const color = $('color').value;
   const version = $('version').value;
+  const stormOption = $('color').querySelector('[value="storm"]');
+  const stormAvailable = version === 'v3';
+  if (stormOption.disabled === stormAvailable) {
+    stormOption.hidden = stormOption.disabled = !stormAvailable;
+    if (!stormAvailable && $('color').value === 'storm') $('color').value = 'auto';
+  }
+  const stormMode = stormAvailable && $('color').value === 'storm';
+  const color = stormMode ? 'auto' : $('color').value;
   const pattern = PATTERNS[Math.max(0, beat) % PATTERNS.length];
 
   const audible = sourceMode !== 'idle' && !signalSilent;
   const motion = spectrum.step({dt, sensitivity, active:audible});
   autoColor.step(spectrum.input, dt, now, lastBeat, audible);
   const whiteAccent = color === 'auto' ? autoColor.white : 0;
+  const storm = stormMode ? 1 : 0;
   const counterflow = color === 'flow' && audible;
   for (let i = 0; i < 5; i++) {
     const edge = i === 0 || i === 4;
@@ -139,7 +147,7 @@ function frame(ms, schedule = true) {
   }
 
   const fronts = color === 'flow' ? flow : null;
-  if (ready && !document.hidden) renderer.draw(strengths, hues, motion, blackout, fronts, version);
+  if (ready && !document.hidden) renderer.draw(strengths, hues, motion, blackout, fronts, version, storm);
   if (schedule) requestAnimationFrame(frame);
 }
 

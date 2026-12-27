@@ -57,6 +57,7 @@ async function createStageRenderer(canvas) {
     uniform bool sceneV2;
     uniform bool sceneV3;
     uniform float arcTime;
+    uniform bool tenArcs;
 
     float grain(vec2 seed) {
       return fract(sin(dot(seed,vec2(127.1,311.7)))*43758.5453);
@@ -70,11 +71,8 @@ async function createStageRenderer(canvas) {
         mix(grain(cell+vec2(0,1)),grain(cell+1.),blend.x),blend.y)-.5;
     }
 
-    vec3 arcField() {
-      vec2 pixel=uv*vec2(1920.,1080.);
-      float lane=clamp(floor((pixel.x+(pixel.y-200.)*.38-615.)/230.+.5),0.,4.);
-      int i=int(lane);
-      vec2 offset=pixel-vec2(280.6+230.*lane,1080.);
+    vec3 arcField(vec2 pixel, float lane, float spacing, int i) {
+      vec2 offset=pixel-vec2(280.6+spacing*lane,1080.);
       float along=dot(offset,vec2(.355,-.935))/941.;
       float across=dot(offset,vec2(.935,.355));
       float tip=.995+.012*arcNoise(abs(across)*.10+21.,lane);
@@ -187,7 +185,20 @@ async function createStageRenderer(canvas) {
     void main() {
       vec3 col;
       if (sceneV3) {
-        col=arcField();
+        vec2 pixel=uv*vec2(1920.,1080.);
+        float position=pixel.x+(pixel.y-200.)*.38-615.;
+        if (tenArcs) {
+          // Enlarge the field around the viewport center so arcs extend beyond it.
+          pixel = vec2(960.,540.) + (pixel - vec2(960.,540.)) / 1.98;
+          position = pixel.x+(pixel.y-200.)*.38-615.;
+          float spacing=920./9.;
+          float lane=clamp(floor(position/spacing),0.,8.);
+          col=1.25*(arcField(pixel,lane,spacing,int(lane)/2)
+            +arcField(pixel,lane+1.,spacing,int(lane+1.)/2));
+        } else {
+          float lane=clamp(floor(position/230.+.5),0.,4.);
+          col=arcField(pixel,lane,230.,int(lane));
+        }
       } else {
         vec3 base=sceneV2 ? vec3(0.) : texture(baseTex,uv).rgb;
         col=-log(max(vec3(1e-6),1.-linearize(base)))/.94;
@@ -235,6 +246,7 @@ async function createStageRenderer(canvas) {
   const scene = gl.getUniformLocation(program, 'sceneV2');
   const sceneArc = gl.getUniformLocation(program, 'sceneV3');
   const arcClock = gl.getUniformLocation(program, 'arcTime');
+  const tenArcs = gl.getUniformLocation(program, 'tenArcs');
   let activeVersion;
   const level = gl.getUniformLocation(program, 'strength[0]');
   const color = gl.getUniformLocation(program, 'hue[0]');
@@ -244,7 +256,7 @@ async function createStageRenderer(canvas) {
   const noFronts = new Float32Array(20);
 
   return {
-    draw(strengths, hues, motion, blackout = false, fronts = null, version = 'v1') {
+    draw(strengths, hues, motion, blackout = false, fronts = null, version = 'v1', storm = 0) {
       if (gl.isContextLost()) return;
       const sharp = version === 'v3' && canvas.clientWidth > 0;
       const pixelWidth = sharp ? Math.max(1920, Math.min(2560,
@@ -273,7 +285,10 @@ async function createStageRenderer(canvas) {
         canvas.dataset.version = version;
         activeVersion = version;
       }
-      if (version === 'v3') gl.uniform1f(arcClock, performance.now()/1000);
+      if (version === 'v3') {
+        gl.uniform1f(arcClock, performance.now()/1000);
+        gl.uniform1i(tenArcs, storm ? 1 : 0);
+      }
       gl.uniform1fv(level, strengths);
       gl.uniform3fv(color, hues);
       gl.uniform2fv(movement, motion || still);
