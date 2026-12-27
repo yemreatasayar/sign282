@@ -29,6 +29,17 @@ function enablePhoneRemote(base = location.origin) {
     }
   }
 
+  for (const key of ['version', 'color', 'brightness', 'sensitivity']) {
+    $(key).addEventListener('change', event => {
+      if (!paired || !event.isTrusted) return;
+      const settings = {version: $('version').value, color: $('color').value,
+        brightness: $('brightness').value, sensitivity: $('sensitivity').value};
+      if (settings.version !== 'v3' && settings.color === 'storm') settings.color = 'auto';
+      request('sync', {method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(settings)}).catch(() => {});
+    });
+  }
+
   trigger.hidden = false;
   trigger.onclick = async () => {
     dialog.showModal();
