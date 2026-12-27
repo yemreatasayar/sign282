@@ -2,11 +2,11 @@
 
 // Endpoints are projected in the original 1920 × 1080 scene coordinates.
 const stageAxes = [
-  [[374.047,891.706],[650.823,161.56]],
-  [[620.807,882.402],[904.73,161.077]],
-  [[861.662,873.321],[1152.302,160.606]],
-  [[1100.136,882.402],[1404.732,161.077]],
-  [[1344.455,891.706],[1663.621,161.56]]
+  [[450.63,785],[655.78,241]],
+  [[681.69,785],[888.66,241]],
+  [[912.05,785],[1121.50,241]],
+  [[1142.22,785],[1353.41,241]],
+  [[1373.81,785],[1588.80,241]]
 ];
 
 async function createStageRenderer(canvas) {
@@ -47,19 +47,17 @@ async function createStageRenderer(canvas) {
     uniform vec2 motion[5];
     uniform vec4 flow[5];
 
-    vec2 tubePosition(vec2 point, vec2 a, vec2 b) {
+    float tubePosition(vec2 point, vec2 a, vec2 b) {
       // Correct for the scene's aspect ratio before projecting onto a tube.
       vec2 scale=vec2(1920.,1080.);
       vec2 direction=(b-a)*scale;
       vec2 relative=(point-a)*scale;
       float position=dot(relative,direction)/dot(direction,direction);
-      float distance=length(relative-position*direction);
-      return vec2(clamp(position,0.,1.),distance);
+      return clamp(position,0.,1.);
     }
 
-    vec3 pass(sampler2D tex,vec3 color,float intensity,vec2 tube,vec2 wave,vec4 fronts) {
-      float along=tube.x;
-      vec2 map=texture(tex,uv).rg;
+    vec3 pass(sampler2D tex,vec3 color,float intensity,float along,vec2 wave,vec4 fronts) {
+      vec3 map=texture(tex,uv).rgb;
       // Keep the tube filled from its base and let the soft leading edge travel upward.
       float reach=max(pow(clamp(intensity,0.,1.),1.8),wave.x*sqrt(wave.y));
       float height=mix(.60,1.04,reach);
@@ -72,12 +70,16 @@ async function createStageRenderer(canvas) {
         vec2 heads=1.-smoothstep(vec2(0.),vec2(.11),abs(distances));
         modulation=.045+min(1.05,dot(fronts.zw,fills*.82+heads*.18));
       }
-      // Amplify the original rendered light field and its reflected contribution.
-      // Keep the colored component distinct from the white fluorescent core.
-      float cap=smoothstep(.949,.955,along);
-      float body=1.-smoothstep(8.,16.,tube.y);
-      float capMask=1.-cap*body;
-      return intensity*modulation*capMask*(map.r*map.r*22.*color+vec3(map.g*map.g*4.));
+      // RGB stores the measured light contribution at three reference intensities.
+      vec3 reference=map*map*7.;
+      float level=intensity*modulation/.84;
+      float veryLow=clamp(level/.30,0.,1.);
+      float radiance=reference.r*veryLow*veryLow;
+      radiance+=mix(0.,reference.g-reference.r,smoothstep(.30,.60,level));
+      radiance+=mix(0.,reference.b-reference.g,smoothstep(.60,1.,level));
+      radiance+=reference.b*max(0.,level-1.);
+      float whiteCore=.16*smoothstep(.8,5.,radiance);
+      return radiance*mix(color,vec3(1.),whiteCore);
     }
     vec3 linearize(vec3 x) {
       return mix(x/12.92,pow((x+.055)/1.055,vec3(2.4)),step(vec3(.04045),x));
@@ -105,7 +107,7 @@ async function createStageRenderer(canvas) {
   gl.enableVertexAttribArray(attribute);
   gl.vertexAttribPointer(attribute, 2, gl.FLOAT, false, 0, 0);
 
-  const files = ['base-detailed-dark.png', ...Array.from({length:5}, (_,i) => 'tube-'+(i+1)+'.png')];
+  const files = ['stage-tubes-off.jpg', ...Array.from({length:5}, (_,i) => 'stage-light-'+(i+1)+'.png')];
   const images = await Promise.all(files.map(file => new Promise((resolve,reject) => {
     const image = new Image();
     image.onload = () => resolve(image);
