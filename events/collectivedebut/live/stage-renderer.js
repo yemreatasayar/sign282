@@ -128,10 +128,10 @@ async function createStageRenderer(canvas) {
         *(1.-smoothstep(.15,.80,oppositePhase))*smoothstep(.25,.95,energy);
       float pulse=1.-smoothstep(.02,.13,abs(fract(along-arcTime*.48+lane*.13)-.5));
 
-      vec3 red=vec3(1.,.008,.014);
-      vec3 ember=vec3(1.,.16,.045);
-      vec3 hot=vec3(1.,.90,.84);
-      return level*envelope*ends*(red*(halo+.45*sleeve+.62*filament)
+      vec3 tint=hue[i];
+      vec3 ember=mix(tint,vec3(1.),.14);
+      vec3 hot=mix(tint,vec3(1.),.90);
+      return level*envelope*ends*(tint*(halo+.45*sleeve+.62*filament)
         +ember*(1.55*fork+.82*twig)+hot*core*(3.25+1.15*pulse+.65*fine));
     }
 
