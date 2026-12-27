@@ -6,7 +6,7 @@
 <style>
 :root{color-scheme:dark;font:13px/1.4 system-ui,-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;background:#000;color:#e8e8e8}
 *{box-sizing:border-box}body{margin:0;overflow:hidden;background:#000}canvas{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-#panel{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);width:min(920px,calc(100% - 24px));display:flex;flex-direction:column;gap:12px;padding:14px 16px;background:rgba(15,15,17,.92);border:1px solid #373737;border-radius:10px;box-shadow:0 12px 50px #000b;backdrop-filter:blur(16px)}
+#panel{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);display:flex;flex-direction:column;gap:12px;padding:14px 16px;background:rgba(15,15,17,.92);border:1px solid #373737;border-radius:10px;box-shadow:0 12px 50px #000b;backdrop-filter:blur(16px)}
 #panel[hidden]{display:none}#stage:fullscreen{background:#000;cursor:none;object-fit:contain}#stage[data-version="v3"]:fullscreen{object-fit:fill}.top,.controls,.meterRow{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .top{justify-content:space-between}.brand{font-weight:790;letter-spacing:.08em;font-size:13px}.status{font-size:11px;color:#b9b9b9;max-width:70%;text-align:right}
 button,select{font:inherit;background:#262629;color:#f5f5f5;border:1px solid #424247;border-radius:6px;padding:7px 10px;cursor:pointer}
@@ -16,8 +16,10 @@ select{max-width:260px;min-width:145px}label{display:flex;gap:7px;align-items:ce
 input[type=range]{width:90px;accent-color:#00f0ff}#sensitivityValue,#brightnessValue{min-width:28px;font-variant-numeric:tabular-nums}
 .level{overflow:hidden;background:#333;height:5px;border-radius:6px;flex:1;min-width:90px}.level>div{height:100%;width:0;background:#00f0ff;transition:width 80ms linear}
 .meterRow{font-size:11px;color:#aaa}.metric{font-variant-numeric:tabular-nums;min-width:65px}.hint{margin-left:auto;color:#8f8f94}.error{color:#ff943e!important}
-@media(max-width:600px){#panel{bottom:8px;gap:8px;padding:12px}.controls{gap:7px}.hint{display:none}.status{max-width:60%}}
+@media(min-width:1050px){.controls{gap:8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}.controls>*{flex-shrink:0}.controls select{min-width:0}.controls #device{max-width:150px}.controls input[type=range]{width:65px}}
+@media(max-width:600px){#panel{width:calc(100% - 24px);bottom:8px;gap:8px;padding:12px}.controls{gap:7px}.hint{display:none}.status{max-width:60%}}
 @media(max-aspect-ratio:7/5),(min-aspect-ratio:21/9){#stage:not(:fullscreen){object-fit:contain}}
+dialog{max-width:min(360px,calc(100% - 24px));background:#151517;color:#eee;border:1px solid #48484c;border-radius:10px;padding:18px}dialog::backdrop{background:#0009}dialog img[hidden],dialog a[hidden]{display:none}dialog img{display:block;width:min(230px,100%);height:auto;margin:12px auto;padding:20px;background:#fff;image-rendering:pixelated}dialog a{display:block;overflow-wrap:anywhere;color:#00f0ff;margin:8px 0 16px}dialog button{margin-right:6px}
 </style>
 </head>
 <body>
@@ -39,12 +41,21 @@ input[type=range]{width:90px;accent-color:#00f0ff}#sensitivityValue,#brightnessV
     </select>
     <label>Sensitivity <input id="sensitivity" type="range" min="0.5" max="2.0" step="0.05" value="1.0"><span id="sensitivityValue">1.00</span></label>
     <label>Intensity <input id="brightness" type="range" min="0.2" max="1.5" step="0.05" value="1.0"><span id="brightnessValue">1.00</span></label>
-    <button id="blackout" aria-pressed="false">Blackout</button><button id="fullscreen">Fullscreen</button><button id="hide" title="Press H to restore controls">Hide UI</button>
+    <button id="blackout" aria-pressed="false">Blackout</button><button id="fullscreen">Fullscreen</button><button id="pair-phone" hidden>Phone remote</button><button id="hide" title="Press H to restore controls">Hide UI</button>
   </div>
   <div class="meterRow"><span>INPUT</span><div class="level" aria-label="Audio input level"><div id="level"></div></div><span class="metric" id="db">— dBFS</span><span id="clip" class="error" hidden>Peak near clipping</span><span class="metric" id="bpm">— BPM</span><span class="metric" id="confidence">— lock</span><span class="hint">F fullscreen · H controls · B blackout · Esc exit</span></div>
 </section>
+<dialog id="phone-dialog">
+  <h2>Phone remote</h2>
+  <p id="phone-status" role="status">Use the same Wi-Fi on both devices.</p>
+  <img id="phone-qr" alt="Scan to open the Sign282 remote" hidden>
+  <a id="phone-link" hidden></a>
+  <button id="revoke-phone" hidden>Disconnect phone</button>
+  <form method="dialog" style="display:inline"><button>Close</button></form>
+</dialog>
 <script src="stage-renderer.js"></script>
 <script src="spectrum.js"></script>
+<script src="phone-panel.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
