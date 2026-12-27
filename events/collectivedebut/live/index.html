@@ -33,6 +33,9 @@ input[type=range]{width:90px;accent-color:#00f0ff}#sensitivityValue,#brightnessV
       <option value="2">Cyan</option><option value="3">Green</option><option value="4">Orange</option>
       <option value="white">White</option>
     </select>
+    <select id="version" aria-label="Stage version" style="min-width:auto">
+      <option value="v1">V1</option><option value="v2">V2</option>
+    </select>
     <label>Sensitivity <input id="sensitivity" type="range" min="0.5" max="2.0" step="0.05" value="1.0"><span id="sensitivityValue">1.00</span></label>
     <label>Intensity <input id="brightness" type="range" min="0.2" max="1.5" step="0.05" value="1.0"><span id="brightnessValue">1.00</span></label>
     <button id="blackout" aria-pressed="false">Blackout</button><button id="fullscreen">Fullscreen</button><button id="hide" title="Press H to restore controls">Hide UI</button>

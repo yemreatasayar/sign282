@@ -1,15 +1,16 @@
 'use strict';
 
-const CACHE = 'sign282-live-2026-12-27-v5';
+const CACHE = 'sign282-live-2026-12-27-v6';
 const ASSETS = [
   './', './index.html', './app.js', './audio-worklet.js', './spectrum.js',
   './stage-renderer.js',
   './assets/stage-tubes-off.jpg', './assets/stage-light-1.png', './assets/stage-light-2.png',
-  './assets/stage-light-3.png', './assets/stage-light-4.png', './assets/stage-light-5.png'
+  './assets/stage-light-3.png', './assets/stage-light-4.png', './assets/stage-light-5.png',
+  ...Array.from({length:5}, (_, i) => './assets/stage-v2-light-'+(i+1)+'.png')
 ];
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS.map(url => new Request(url, {cache: 'reload'})))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', event => {

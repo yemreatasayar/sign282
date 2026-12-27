@@ -106,6 +106,7 @@ function frame(ms, schedule = true) {
   const hold = active ? clamp((1.30 - age) / 0.40, 0, 1) : 0;
   const movementMix = clamp((sensitivity - 0.5) / 1.5, 0, 1);
   const color = $('color').value;
+  const version = $('version').value;
   const pattern = PATTERNS[Math.max(0, beat) % PATTERNS.length];
 
   const audible = sourceMode !== 'idle' && !signalSilent;
@@ -138,7 +139,7 @@ function frame(ms, schedule = true) {
   }
 
   const fronts = color === 'flow' ? flow : null;
-  if (ready && !document.hidden) renderer.draw(strengths, hues, motion, blackout, fronts);
+  if (ready && !document.hidden) renderer.draw(strengths, hues, motion, blackout, fronts, version);
   if (schedule) requestAnimationFrame(frame);
 }
 

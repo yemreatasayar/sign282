@@ -9,6 +9,14 @@ const stageAxes = [
   [[1373.81,785],[1588.80,241]]
 ];
 
+const stageAxesV2 = [
+  [[359.44,875],[616.53,200]],
+  [[590.19,875],[848.46,200]],
+  [[820.08,875],[1078.21,200]],
+  [[1048.43,875],[1307.61,200]],
+  [[1279.91,875],[1539.89,200]]
+];
+
 async function createStageRenderer(canvas) {
   const gl = canvas.getContext('webgl2', {alpha:false, antialias:false, powerPreference:'high-performance'});
   if (!gl) throw Error('WebGL 2 unavailable. Enable hardware acceleration in Chrome.');
@@ -28,10 +36,10 @@ async function createStageRenderer(canvas) {
       gl_Position=vec4(aPos,0.,1.);
       uv=vec2((aPos.x+1.)*.5,(1.-aPos.y)*.5);
     }`;
-  const axes = stageAxes.map(([a,b]) => {
+  const axis = ([a,b]) => {
     const point = p => 'vec2(' + (p[0]/1920).toFixed(7) + ',' + (p[1]/1080).toFixed(7) + ')';
     return 'tubePosition(uv,' + point(a) + ',' + point(b) + ')';
-  });
+  };
   const fragment = `#version 300 es
     precision highp float;
     in vec2 uv;
@@ -46,6 +54,7 @@ async function createStageRenderer(canvas) {
     uniform float strength[5];
     uniform vec2 motion[5];
     uniform vec4 flow[5];
+    uniform bool sceneV2;
 
     float tubePosition(vec2 point, vec2 a, vec2 b) {
       // Correct for the scene's aspect ratio before projecting onto a tube.
@@ -73,6 +82,12 @@ async function createStageRenderer(canvas) {
       // RGB stores the measured light contribution at three reference intensities.
       vec3 reference=map*map*7.;
       float level=intensity*modulation/.84;
+      if (sceneV2) {
+        float core=smoothstep(.15,2.,reference.g);
+        vec3 tinted=max(reference.r,max(reference.g,reference.b))*mix(color,vec3(1.),.26*core);
+        float recolor=smoothstep(.035,.38,length(color-vec3(1.,.025,.025)));
+        return level*mix(reference,tinted,recolor);
+      }
       float veryLow=clamp(level/.30,0.,1.);
       float radiance=reference.r*veryLow*veryLow;
       radiance+=mix(0.,reference.g-reference.r,smoothstep(.30,.60,level));
@@ -91,9 +106,9 @@ async function createStageRenderer(canvas) {
       return mix(12.92*x,1.055*pow(x,vec3(1./2.4))-.055,step(vec3(.0031308),x));
     }
     void main() {
-      vec3 base=texture(baseTex,uv).rgb;
+      vec3 base=sceneV2 ? vec3(0.) : texture(baseTex,uv).rgb;
       vec3 col=-log(max(vec3(1e-6),1.-linearize(base)))/.94;
-      ${axes.map((axis,i) => `col+=pass(lamp${i},hue[${i}],strength[${i}],${axis},motion[${i}],flow[${i}]);`).join('\n')}
+      ${stageAxes.map((points,i) => `col+=pass(lamp${i},hue[${i}],strength[${i}],sceneV2 ? ${axis(stageAxesV2[i])} : ${axis(points)},motion[${i}],flow[${i}]);`).join('\n')}
       col=1.-exp(-.94*max(col,vec3(0.)));
       outColor=vec4(clamp(srgb(col),0.,1.),1.);
     }`;
@@ -110,7 +125,8 @@ async function createStageRenderer(canvas) {
   gl.enableVertexAttribArray(attribute);
   gl.vertexAttribPointer(attribute, 2, gl.FLOAT, false, 0, 0);
 
-  const files = ['stage-tubes-off.jpg', ...Array.from({length:5}, (_,i) => 'stage-light-'+(i+1)+'.png')];
+  const files = ['stage-tubes-off.jpg', ...Array.from({length:5}, (_,i) => 'stage-light-'+(i+1)+'.png'),
+    ...Array.from({length:5}, (_,i) => 'stage-v2-light-'+(i+1)+'.png')];
   const images = await Promise.all(files.map(file => new Promise((resolve,reject) => {
     const image = new Image();
     image.onload = () => resolve(image);
@@ -119,16 +135,21 @@ async function createStageRenderer(canvas) {
   })));
   gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-  images.forEach((image,i) => {
-    gl.activeTexture(gl.TEXTURE0+i);
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  const textures = images.map(image => {
+    const texture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, texture);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
-    gl.uniform1i(gl.getUniformLocation(program, i ? 'lamp'+(i-1) : 'baseTex'),i);
+    return texture;
   });
+  for (let i=0;i<6;i++) {
+    gl.uniform1i(gl.getUniformLocation(program, i ? 'lamp'+(i-1) : 'baseTex'),i);
+  }
+  const scene = gl.getUniformLocation(program, 'sceneV2');
+  let activeVersion;
   const level = gl.getUniformLocation(program, 'strength[0]');
   const color = gl.getUniformLocation(program, 'hue[0]');
   const movement = gl.getUniformLocation(program, 'motion[0]');
@@ -137,7 +158,7 @@ async function createStageRenderer(canvas) {
   const noFronts = new Float32Array(20);
 
   return {
-    draw(strengths, hues, motion, blackout = false, fronts = null) {
+    draw(strengths, hues, motion, blackout = false, fronts = null, version = 'v1') {
       if (gl.isContextLost()) return;
       gl.viewport(0,0,canvas.width,canvas.height);
       if (blackout) {
@@ -146,6 +167,15 @@ async function createStageRenderer(canvas) {
         return;
       }
       gl.useProgram(program);
+      if (activeVersion !== version) {
+        const version2 = version === 'v2';
+        gl.uniform1i(scene, version2 ? 1 : 0);
+        for (let i=0;i<6;i++) {
+          gl.activeTexture(gl.TEXTURE0+i);
+          gl.bindTexture(gl.TEXTURE_2D, textures[i && version2 ? i+5 : i]);
+        }
+        activeVersion = version;
+      }
       gl.uniform1fv(level, strengths);
       gl.uniform3fv(color, hues);
       gl.uniform2fv(movement, motion || still);
