@@ -19,8 +19,6 @@ const panel = $('panel');
 const computerButton = $('computer');
 const spectrum = new LightSpectrum();
 const autoColor = new LightColor(colors);
-const ambience = new StageAmbience();
-let inputRms = 0;
 const levels = new Float32Array(5);
 const strengths = new Float32Array(5);
 const hues = new Float32Array(15);
@@ -53,8 +51,6 @@ async function initStage() {
 function resetRhythm() {
   spectrum.reset();
   autoColor.reset();
-  inputRms = 0;
-  ambience.light.fill(0);
   beat = -1;
   lastBeat = -Infinity;
   percussion.reset();
@@ -91,7 +87,6 @@ function handleAudio(active, data) {
   }
   if (data.type !== 'meter') return;
   signalSilent = data.silent;
-  inputRms = data.rms;
   const db = 20 * Math.log10(Math.max(data.rms, 1e-8));
   $('db').textContent = db < -80 ? '−∞ dBFS' : Math.round(db) + ' dBFS';
   $('level').style.width = clamp((db + 65) / 65 * 100, 0, 100) + '%';
@@ -143,9 +138,8 @@ function frame(ms, schedule = true) {
     }
   }
 
-  const ambient = ambience.update($('super-mode').checked, audible ? inputRms : 0, strengths, hues, dt);
   const fronts = color === 'flow' ? flow : null;
-  if (ready && !document.hidden) renderer.draw(strengths, hues, motion, blackout, fronts, version, ambient);
+  if (ready && !document.hidden) renderer.draw(strengths, hues, motion, blackout, fronts, version);
   if (schedule) requestAnimationFrame(frame);
 }
 

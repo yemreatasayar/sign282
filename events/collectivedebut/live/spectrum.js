@@ -188,39 +188,3 @@ function flowTube(tube, age, beat, mix, pattern, energy, percussion, accent, flo
     + drive * (0.32 * Math.max(upHit, downHit) + release * 0.30 + accent * 0.40)
     + (outer ? percussion * 0.43 + shimmer * 0.28 : 0));
 }
-
-class StageAmbience {
-  constructor() {
-    this.light = new Float32Array(4);
-  }
-
-  update(enabled, rms, strengths, hues, dt) {
-    if (!enabled) {
-      this.light.fill(0);
-      return this.light;
-    }
-    let dominant = 0;
-    let strongest = 0;
-    for (let i = 0; i < 5; i++) {
-      let weight = 0;
-      const offset = i * 3;
-      for (let j = 0; j < 5; j++) {
-        const other = j * 3;
-        const distance = Math.abs(hues[offset] - hues[other])
-          + Math.abs(hues[offset + 1] - hues[other + 1])
-          + Math.abs(hues[offset + 2] - hues[other + 2]);
-        weight += strengths[j] * Math.max(0, 1 - distance * 3);
-      }
-      if (weight > strongest) {
-        dominant = offset;
-        strongest = weight;
-      }
-    }
-    const fade = 1 - Math.exp(-dt / .22);
-    for (let i = 0; i < 3; i++) this.light[i] += (hues[dominant + i] - this.light[i]) * fade;
-    const target = strongest > .002 ? .15 * rms / (rms + .07) : 0;
-    const response = target > this.light[3] ? .13 : .34;
-    this.light[3] += (target - this.light[3]) * (1 - Math.exp(-dt / response));
-    return this.light;
-  }
-}
