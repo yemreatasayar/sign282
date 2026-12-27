@@ -57,6 +57,7 @@ async function createStageRenderer(canvas) {
     uniform bool sceneV2;
     uniform bool sceneV3;
     uniform float arcTime;
+    uniform vec4 ambientLight;
 
     float grain(vec2 seed) {
       return fract(sin(dot(seed,vec2(127.1,311.7)))*43758.5453);
@@ -193,6 +194,10 @@ async function createStageRenderer(canvas) {
         col=-log(max(vec3(1e-6),1.-linearize(base)))/.94;
       ${stageAxes.map((points,i) => `col+=pass(lamp${i},hue[${i}],strength[${i}],sceneV2 ? ${axis(stageAxesV2[i])} : ${axis(points)},motion[${i}],flow[${i}]);`).join('\n')}
       }
+      if (ambientLight.a>0.) {
+        vec2 spread=(uv-vec2(.5,.57))*vec2(2.15,1.95);
+        col+=ambientLight.rgb*ambientLight.a*exp(-dot(spread,spread)*1.55);
+      }
       col=1.-exp(-.94*max(col,vec3(0.)));
       outColor=vec4(clamp(srgb(col),0.,1.),1.);
     }`;
@@ -234,6 +239,8 @@ async function createStageRenderer(canvas) {
   }
   const scene = gl.getUniformLocation(program, 'sceneV2');
   const sceneArc = gl.getUniformLocation(program, 'sceneV3');
+  const ambientLocation = gl.getUniformLocation(program, 'ambientLight');
+  const noAmbience = new Float32Array(4);
   const arcClock = gl.getUniformLocation(program, 'arcTime');
   let activeVersion;
   const level = gl.getUniformLocation(program, 'strength[0]');
@@ -244,7 +251,7 @@ async function createStageRenderer(canvas) {
   const noFronts = new Float32Array(20);
 
   return {
-    draw(strengths, hues, motion, blackout = false, fronts = null, version = 'v1') {
+    draw(strengths, hues, motion, blackout = false, fronts = null, version = 'v1', ambient = null) {
       if (gl.isContextLost()) return;
       const sharp = version === 'v3' && canvas.clientWidth > 0;
       const pixelWidth = sharp ? Math.max(1920, Math.min(2560,
@@ -274,6 +281,7 @@ async function createStageRenderer(canvas) {
         activeVersion = version;
       }
       if (version === 'v3') gl.uniform1f(arcClock, performance.now()/1000);
+      gl.uniform4fv(ambientLocation, ambient || noAmbience);
       gl.uniform1fv(level, strengths);
       gl.uniform3fv(color, hues);
       gl.uniform2fv(movement, motion || still);
