@@ -78,8 +78,11 @@ async function createStageRenderer(canvas) {
       radiance+=mix(0.,reference.g-reference.r,smoothstep(.30,.60,level));
       radiance+=mix(0.,reference.b-reference.g,smoothstep(.60,1.,level));
       radiance+=reference.b*max(0.,level-1.);
+      // Diffuse spill gets a stronger tint without flattening the bright glass core.
+      float core=smoothstep(.06,.55,radiance);
+      float gain=mix(1.70,1.20,core);
       float whiteCore=.16*smoothstep(.8,5.,radiance);
-      return radiance*mix(color,vec3(1.),whiteCore);
+      return radiance*gain*mix(color,vec3(1.),whiteCore);
     }
     vec3 linearize(vec3 x) {
       return mix(x/12.92,pow((x+.055)/1.055,vec3(2.4)),step(vec3(.04045),x));
