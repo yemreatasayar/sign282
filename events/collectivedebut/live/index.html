@@ -20,6 +20,8 @@ input[type=range]{width:90px;accent-color:#00f0ff}#sensitivityValue,#brightnessV
 @media(max-width:600px){#panel{width:calc(100% - 24px);bottom:8px;gap:8px;padding:12px}.controls{gap:7px}.hint{display:none}.status{max-width:60%}}
 @media(max-aspect-ratio:7/5),(min-aspect-ratio:21/9){#stage:not(:fullscreen){object-fit:contain}}
 dialog{max-width:min(360px,calc(100% - 24px));background:#151517;color:#eee;border:1px solid #48484c;border-radius:10px;padding:18px}dialog::backdrop{background:#0009}dialog img[hidden],dialog a[hidden]{display:none}dialog img{display:block;width:min(230px,100%);height:auto;margin:12px auto;padding:20px;background:#fff;image-rendering:pixelated}dialog a{display:block;overflow-wrap:anywhere;color:#00f0ff;margin:8px 0 16px}dialog button{margin-right:6px}
+
+.phone-info{display:inline-block;position:relative;vertical-align:middle}.phone-info summary{display:grid;place-items:center;list-style:none;width:24px;height:24px;border:1px solid #68686e;border-radius:50%;font-size:13px;font-weight:700;cursor:pointer;color:#dedee1}.phone-info summary::-webkit-details-marker{display:none}.phone-info summary:focus-visible{outline:2px solid #00f0ff;outline-offset:3px}.phone-info p{display:none;position:absolute;z-index:2;right:0;bottom:calc(100% + 10px);width:220px;max-width:70vw;margin:0;padding:10px 12px;border:1px solid #555;border-radius:8px;background:rgba(0,0,0,.92);color:#eee;font-size:12px;line-height:1.45;box-shadow:0 6px 20px #0008}.phone-info[open] p,.phone-info:hover p,.phone-info:focus-within p{display:block}
 </style>
 </head>
 <body>
@@ -52,6 +54,7 @@ dialog{max-width:min(360px,calc(100% - 24px));background:#151517;color:#eee;bord
   <div><button id="copy-phone" class="compact" style="margin-bottom:8px" type="button" hidden>Copy link</button></div>
   <button id="revoke-phone" hidden>Disconnect phone</button>
   <form method="dialog" style="display:inline"><button>Close</button></form>
+  <details class="phone-info"><summary aria-label="Phone connection information">i</summary><p>Connect your phone and Mac to the same Wi-Fi network. Keep the Sign282 local server running on your Mac.</p></details>
 </dialog>
 <script src="stage-renderer.js"></script>
 <script src="spectrum.js"></script>
