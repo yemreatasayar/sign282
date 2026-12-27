@@ -77,7 +77,10 @@ async function createStageRenderer(canvas) {
       vec2 offset=pixel-vec2(280.6+230.*lane,1080.);
       float along=dot(offset,vec2(.355,-.935))/941.;
       float across=dot(offset,vec2(.935,.355));
-      float ends=(1.-smoothstep(.988,1.004,along))*(1.-smoothstep(66.,84.,abs(across)));
+      float tip=.995+.012*arcNoise(abs(across)*.10+21.,lane);
+      float tipFade=1.-smoothstep(tip-.09,tip+.035,along);
+      float sideFade=1.-smoothstep(42.,105.,abs(across));
+      float ends=tipFade*sideFade;
       float loudest=max(max(strength[0],strength[1]),max(strength[2],max(strength[3],strength[4])));
       if (ends<=0. || loudest<=0.) return vec3(0.);
       float level=max(strength[i],loudest*.18);
@@ -97,8 +100,8 @@ async function createStageRenderer(canvas) {
       float sparks=arcNoise(along*217.+33.,lane);
       float trace=coarse*(7.+14.*energy)+fine*(3.+5.*energy)+sparks*2.7;
       float distance=abs(across-trace);
-      float width=mix(.95,3.8,sqrt(energy))*(1.+fine*.32);
-      float core=exp(-pow(distance/width,2.));
+      float width=mix(.8,2.7,sqrt(energy))*(1.+fine*.32);
+      float core=1.-smoothstep(width*.50,width+.55,distance);
       float sleeve=exp(-pow(distance/(width*2.8),2.));
       float halo=exp(-distance/(5.+5.*energy))*.74
         +exp(-distance/(15.+10.*energy))*(.21+.18*energy);
@@ -243,6 +246,15 @@ async function createStageRenderer(canvas) {
   return {
     draw(strengths, hues, motion, blackout = false, fronts = null, version = 'v1') {
       if (gl.isContextLost()) return;
+      const sharp = version === 'v3' && canvas.clientWidth > 0;
+      const pixelWidth = sharp ? Math.max(1920, Math.min(2560,
+        Math.round(canvas.clientWidth * (window.devicePixelRatio || 1)))) : 1920;
+      const pixelHeight = Math.round(pixelWidth * 9 / 16);
+      if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+        canvas.width = pixelWidth;
+        canvas.height = pixelHeight;
+        gl.useProgram(program);
+      }
       gl.viewport(0,0,canvas.width,canvas.height);
       if (blackout) {
         gl.clearColor(0,0,0,1);
