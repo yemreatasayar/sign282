@@ -92,28 +92,44 @@ async function createStageRenderer(canvas) {
         envelope=.16+min(.94,dot(fill,fronts.zw));
       }
 
-      float trace=arcNoise(along*29.,lane)*(5.+7.*energy)
-        +arcNoise(along*86.+19.,lane)*3.2;
+      float coarse=arcNoise(along*19.,lane);
+      float fine=arcNoise(along*93.+19.,lane);
+      float sparks=arcNoise(along*217.+33.,lane);
+      float trace=coarse*(7.+14.*energy)+fine*(3.+5.*energy)+sparks*2.7;
       float distance=abs(across-trace);
-      float width=mix(.9,2.9,sqrt(energy));
+      float width=mix(.95,3.8,sqrt(energy))*(1.+fine*.32);
       float core=exp(-pow(distance/width,2.));
-      float halo=exp(-distance/(5.+4.*energy))*.53+exp(-distance/(17.+7.*energy))*.23;
+      float sleeve=exp(-pow(distance/(width*2.8),2.));
+      float halo=exp(-distance/(5.+5.*energy))*.74
+        +exp(-distance/(15.+10.*energy))*(.21+.18*energy);
 
-      // The short forks change length and side within each arc's own strip.
-      float segment=along*19.;
+      // Two fork families share the main trace and split at different positions.
+      float segment=along*16.;
       float cell=floor(segment);
       float phase=fract(segment);
       float seed=grain(vec2(cell,lane+19.));
-      float change=arcNoise(cell*.79+43.,lane);
-      float side=seed+change*.45>.5 ? 1. : -1.;
-      float activity=smoothstep(.02,.23,energy-seed*.70-change*.23);
-      float forkDistance=abs(across-trace-side*phase*(11.+29.*energy+9.*change)
-        -3.*arcNoise(along*64.+38.,lane));
-      float fork=exp(-forkDistance*.78)*(1.-smoothstep(.20,.87,phase))*activity;
+      float drift=arcNoise(cell*.79+43.,lane);
+      float side=seed+drift*.45>.5 ? 1. : -1.;
+      float activity=smoothstep(.02,.23,energy-seed*.70-drift*.23);
+      float reachSide=18.+48.*energy+12.*drift;
+      float curl=(fine*8.+sparks*4.)*smoothstep(0.,.20,phase);
+      float primary=across-trace-side*(pow(phase,.78)*reachSide+curl);
+      float fork=exp(-abs(primary)*.79)*(1.-smoothstep(.20,.94,phase))*activity;
+
+      float split=max(0.,phase-.27);
+      float twigOffset=side*(pow(.27,.78)*reachSide-split*(28.+20.*energy)-curl);
+      float twig=exp(-abs(across-trace-twigOffset)*1.25)
+        *smoothstep(.27,.32,phase)*(1.-smoothstep(.52,.78,phase))*activity;
+      float oppositePhase=fract(segment+.51);
+      float filament=exp(-abs(across-trace+side*oppositePhase*(15.+33.*energy)-curl)*1.05)
+        *(1.-smoothstep(.15,.80,oppositePhase))*smoothstep(.25,.95,energy);
       float pulse=1.-smoothstep(.02,.13,abs(fract(along-arcTime*.48+lane*.13)-.5));
+
       vec3 red=vec3(1.,.008,.014);
-      vec3 hot=vec3(1.,.87,.82);
-      return level*envelope*ends*(red*(halo+fork*.85)+hot*core*(2.5+.9*pulse));
+      vec3 ember=vec3(1.,.16,.045);
+      vec3 hot=vec3(1.,.90,.84);
+      return level*envelope*ends*(red*(halo+.45*sleeve+.62*filament)
+        +ember*(1.55*fork+.82*twig)+hot*core*(3.25+1.15*pulse+.65*fine));
     }
 
     float tubePosition(vec2 point, vec2 a, vec2 b) {
