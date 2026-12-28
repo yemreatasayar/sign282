@@ -346,6 +346,6 @@ canvas.addEventListener('webglcontextlost', event => {
   stop('WebGL context lost — reload the page.', true);
   if (document.fullscreenElement === canvas) document.exitFullscreen().catch(() => {});
 });
-enablePhoneRemote('http://127.0.0.1:8765');
+enablePhoneRemote();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
 initStage().then(() => refreshDevices().catch(() => {})).catch(error => message(error.message, true));
