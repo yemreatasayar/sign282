@@ -104,6 +104,8 @@ function updateStageControls() {
 $('version').addEventListener('input', updateStageControls);
 updateStageControls();
 
+const idleFronts = new Float32Array(20);
+
 function frame(ms, schedule = true) {
   const now = ms / 1000;
   const dt = clamp(now - lastFrame, 0, 0.1);
@@ -130,7 +132,21 @@ function frame(ms, schedule = true) {
   const whiteAccent = color === 'auto' ? autoColor.white : 0;
   const storm = stormMode ? 1 : 0;
   const counterflow = color === 'flow' && audible;
+  const idlePreview = sourceMode === 'idle' && version !== 'v4';
   for (let i = 0; i < 5; i++) {
+    if (idlePreview) {
+      const breathing = .5+.5*Math.sin(now*.72+i*1.41);
+      const drift = .5+.5*Math.sin(now*.39+i*2.15);
+      const front = 4*i;
+      idleFronts[front] = .11+.16*breathing+.07*drift;
+      idleFronts[front+2] = .82;
+      strengths[i] = Math.min(.25, (.14+.085*breathing)*brightness);
+      const tint = color === 'auto' ? colors[version === 'v2' ? 0 : 2]
+        : color === 'flow' ? colors[i]
+        : color === 'white' ? white : colors[Number(color)];
+      hues.set(tint,3*i);
+      continue;
+    }
     const edge = i === 0 || i === 4;
     const bass = spectrum.energy[0];
     const weight = [0.12, 0.72, 1, 0.72, 0.12][i];
@@ -155,7 +171,7 @@ function frame(ms, schedule = true) {
   }
 
   const tv = version === 'v4' ? distortedTVFrame(now, dt, lastBeat, beat, spectrum.energy, sensitivity, audible, capture?.waveform) : undefined;
-  const fronts = color === 'flow' ? flow : null;
+  const fronts = idlePreview ? idleFronts : color === 'flow' ? flow : null;
   if (ready && !document.hidden) renderer.draw(strengths, hues, motion, blackout, fronts, version, storm, tv);
   if (schedule) requestAnimationFrame(frame);
 }
