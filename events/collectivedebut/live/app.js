@@ -96,6 +96,14 @@ function handleAudio(active, data) {
   $('clip').hidden = now >= clipUntil;
 }
 
+function updateStageControls() {
+  const tv = $('version').value === 'v4';
+  $('tv-controls').hidden = !tv;
+  $('color').hidden = tv;
+}
+$('version').addEventListener('input', updateStageControls);
+updateStageControls();
+
 function frame(ms, schedule = true) {
   const now = ms / 1000;
   const dt = clamp(now - lastFrame, 0, 0.1);
@@ -106,8 +114,6 @@ function frame(ms, schedule = true) {
   const hold = active ? clamp((1.30 - age) / 0.40, 0, 1) : 0;
   const movementMix = clamp((sensitivity - 0.5) / 1.5, 0, 1);
   const version = $('version').value;
-  $('tv-controls').hidden = version !== 'v4';
-  $('color').hidden = version === 'v4';
   const stormOption = $('color').querySelector('[value="storm"]');
   const stormAvailable = version === 'v3';
   if (stormOption.disabled === stormAvailable) {
