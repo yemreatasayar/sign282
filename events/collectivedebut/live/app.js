@@ -106,6 +106,8 @@ function frame(ms, schedule = true) {
   const hold = active ? clamp((1.30 - age) / 0.40, 0, 1) : 0;
   const movementMix = clamp((sensitivity - 0.5) / 1.5, 0, 1);
   const version = $('version').value;
+  $('tv-controls').hidden = version !== 'v4';
+  $('color').hidden = version === 'v4';
   const stormOption = $('color').querySelector('[value="storm"]');
   const stormAvailable = version === 'v3';
   if (stormOption.disabled === stormAvailable) {
@@ -146,8 +148,9 @@ function frame(ms, schedule = true) {
     }
   }
 
+  const tv = version === 'v4' ? distortedTVFrame(now, dt, lastBeat, beat, spectrum.energy, sensitivity, audible, capture?.waveform) : undefined;
   const fronts = color === 'flow' ? flow : null;
-  if (ready && !document.hidden) renderer.draw(strengths, hues, motion, blackout, fronts, version, storm);
+  if (ready && !document.hidden) renderer.draw(strengths, hues, motion, blackout, fronts, version, storm, tv);
   if (schedule) requestAnimationFrame(frame);
 }
 
@@ -272,7 +275,9 @@ async function startInput(kind) {
     };
     // The browser requires a screen or tab selection. Only its audio enters the app's graph.
     active.source = active.context.createMediaStreamSource(new MediaStream([track]));
-    active.source.connect(active.processor).connect(active.context.destination);
+    active.waveform = active.context.createAnalyser();
+    active.waveform.fftSize = 256;
+    active.source.connect(active.waveform).connect(active.processor).connect(active.context.destination);
     capture = active;
     pendingCapture = null;
     sourceMode = 'live';

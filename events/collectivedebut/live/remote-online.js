@@ -11,6 +11,8 @@ let reconnectTimer;
 let adjusting = false;
 
 function updateModes() {
+  document.getElementById('remote-color').hidden = stage.value === 'v4';
+  document.getElementById('tv-controls').hidden = stage.value !== 'v4';
   const available = stage.value === 'v3';
   if (available && !storm.isConnected) color.add(storm, color.options[2]);
   if (!available && storm.isConnected) storm.remove();
@@ -35,7 +37,8 @@ function connect() {
     updateModes();
     for (const input of document.querySelectorAll('[data-setting]')) {
       if (input.dataset.setting in current && !(adjusting && input.type === 'range')) {
-        input.value = current[input.dataset.setting];
+        if (input.type === 'checkbox') input.checked = current[input.dataset.setting];
+        else input.value = current[input.dataset.setting];
       }
     }
   };
@@ -56,7 +59,7 @@ for (const input of document.querySelectorAll('[data-setting]')) {
       const previousColor = color.value;
       updateModes();
       send(previousColor !== color.value ? {version:stage.value, color:color.value} : {version:stage.value});
-    } else send({[input.dataset.setting]:input.value});
+    } else send({[input.dataset.setting]: input.type === 'checkbox' ? input.checked : input.value});
   });
 }
 for (const button of document.querySelectorAll('[data-blackout]')) {

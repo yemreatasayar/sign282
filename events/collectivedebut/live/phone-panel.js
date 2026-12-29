@@ -17,8 +17,12 @@ function enablePhoneRemote() {
   function settings() {
     const version = $('version').value;
     const color = $('color').value;
+    const tv = Object.fromEntries(['tv-distortion','tv-noise','tv-bloom','tv-color-cadence','tv-reduced-flash'].map(key => {
+      const input = $(key);
+      return [key, input.type === 'checkbox' ? input.checked : input.value];
+    }));
     return {version, color: version !== 'v3' && color === 'storm' ? 'auto' : color,
-      brightness: $('brightness').value, sensitivity: $('sensitivity').value, blackout};
+      brightness: $('brightness').value, sensitivity: $('sensitivity').value, blackout, ...tv};
   }
 
   function send() {
@@ -35,13 +39,16 @@ function enablePhoneRemote() {
     socket.onmessage = event => {
       let data;
       try { data = JSON.parse(event.data); } catch { return; }
-      for (const key of ['version','color','brightness','sensitivity','blackout']) {
+      for (const key of ['version','color','brightness','sensitivity','blackout','tv-distortion','tv-noise','tv-bloom','tv-color-cadence','tv-reduced-flash']) {
         if (!(key in data)) continue;
         if (key === 'blackout') {
           if (blackout !== data[key]) toggleBlackout();
-        } else if ($(key).value !== data[key]) {
-          $(key).value = data[key];
-          $(key).dispatchEvent(new Event('input'));
+        } else {
+          const input = $(key);
+          const property = input.type === 'checkbox' ? 'checked' : 'value';
+          if (input[property] === data[key]) continue;
+          input[property] = data[key];
+          input.dispatchEvent(new Event('input'));
         }
       }
     };
@@ -52,7 +59,7 @@ function enablePhoneRemote() {
     };
   }
 
-  for (const key of ['version','color','brightness','sensitivity']) {
+  for (const key of ['version','color','brightness','sensitivity','tv-distortion','tv-noise','tv-bloom','tv-color-cadence','tv-reduced-flash']) {
     $(key).addEventListener('change', event => {
       if (paired && event.isTrusted) send();
     });

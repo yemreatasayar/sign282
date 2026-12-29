@@ -22,6 +22,7 @@ input[type=range]{width:90px;accent-color:#00f0ff}#sensitivityValue,#brightnessV
 dialog{max-width:min(360px,calc(100% - 24px));background:#151517;color:#eee;border:1px solid #48484c;border-radius:10px;padding:18px}dialog::backdrop{background:#0009}dialog img[hidden],dialog a[hidden]{display:none}dialog img{display:block;width:min(230px,100%);height:auto;margin:12px auto;padding:20px;background:#fff;image-rendering:pixelated}dialog a{display:block;overflow-wrap:anywhere;color:#00f0ff;margin:8px 0 16px}dialog button{margin-right:6px}
 
 .phone-info{display:inline-block;position:relative;vertical-align:middle}.phone-info summary{display:grid;place-items:center;list-style:none;width:24px;height:24px;border:1px solid #68686e;border-radius:50%;font-size:13px;font-weight:700;cursor:pointer;color:#dedee1}.phone-info summary::-webkit-details-marker{display:none}.phone-info summary:focus-visible{outline:2px solid #00f0ff;outline-offset:3px}.phone-info p{display:none;position:absolute;z-index:2;right:0;bottom:calc(100% + 10px);width:220px;max-width:70vw;margin:0;padding:10px 12px;border:1px solid #555;border-radius:8px;background:rgba(0,0,0,.92);color:#eee;font-size:12px;line-height:1.45;box-shadow:0 6px 20px #0008}.phone-info[open] p,.phone-info:hover p,.phone-info:focus-within p{display:block}
+#tv-controls{display:flex;flex-wrap:wrap;gap:8px 14px;border:1px solid #48484c;border-radius:6px;margin:0;padding:4px 10px 8px}#tv-controls[hidden]{display:none}#tv-controls legend{font-size:11px;color:#b7b7bb}#tv-controls select{min-width:auto}
 </style>
 </head>
 <body>
@@ -39,12 +40,20 @@ dialog{max-width:min(360px,calc(100% - 24px));background:#151517;color:#eee;bord
       <option value="white">White</option>
     </select>
     <select id="version" aria-label="Stage version" style="min-width:auto">
-      <option value="v1">V1</option><option value="v2">V2</option><option value="v3">V3 · Arc Field</option>
+      <option value="v1">V1</option><option value="v2">V2</option><option value="v3">V3 · Arc Field</option><option value="v4">V4 · Distorted TV</option>
     </select>
     <label>Sensitivity <input id="sensitivity" type="range" min="0.5" max="2.0" step="0.05" value="1.0"><span id="sensitivityValue">1.00</span></label>
     <label>Intensity <input id="brightness" type="range" min="0.2" max="1.5" step="0.05" value="1.0"><span id="brightnessValue">1.00</span></label>
     <button id="pair-phone" hidden>Phone remote</button><button id="hide" title="Press H to restore controls">Hide UI</button><button id="fullscreen" aria-label="Fullscreen" title="Fullscreen (F)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg></button>
   </div>
+  <fieldset id="tv-controls" hidden>
+    <legend>Distorted TV</legend>
+    <label>Distortion <input id="tv-distortion" type="range" min="0" max="1" step=".01" value=".8"></label>
+    <label>Noise <input id="tv-noise" type="range" min="0" max="1" step=".01" value=".42"></label>
+    <label>Bloom <input id="tv-bloom" type="range" min="0" max="1" step=".01" value=".55"></label>
+    <label>Color cadence <select id="tv-color-cadence"><option value="1">Every beat</option><option value="2">Every 2 beats</option><option value="4" selected>Every 4 beats</option><option value="8">Every 8 beats</option></select></label>
+    <label><input id="tv-reduced-flash" type="checkbox" checked> Reduced flash</label>
+  </fieldset>
   <div class="meterRow"><span>INPUT</span><div class="level" aria-label="Audio input level"><div id="level"></div></div><span class="metric" id="db">— dBFS</span><span id="clip" class="error" hidden>Peak near clipping</span><span class="metric" id="bpm">— BPM</span><span class="metric" id="confidence">— lock</span><span class="hint">F fullscreen · H controls · B blackout · Esc exit</span></div>
 </section>
 <dialog id="phone-dialog">
@@ -56,6 +65,7 @@ dialog{max-width:min(360px,calc(100% - 24px));background:#151517;color:#eee;bord
   <form method="dialog" style="display:inline"><button>Close</button></form>
   <details class="phone-info"><summary aria-label="Phone connection information">i</summary><p>Connect your phone and computer to the internet, then scan the QR code to pair them.</p></details>
 </dialog>
+<script src="distorted-tv.js"></script>
 <script src="stage-renderer.js"></script>
 <script src="spectrum.js"></script>
 <script src="qrcode.js"></script>

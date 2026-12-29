@@ -30,7 +30,7 @@ async function createStageRenderer(canvas) {
   }
 
   const vertex = `#version 300 es
-    in vec2 aPos;
+    layout(location=0) in vec2 aPos;
     out vec2 uv;
     void main() {
       gl_Position=vec4(aPos,0.,1.);
@@ -220,6 +220,7 @@ async function createStageRenderer(canvas) {
   gl.enableVertexAttribArray(attribute);
   gl.vertexAttribPointer(attribute, 2, gl.FLOAT, false, 0, 0);
 
+  let drawTV;
   const files = ['stage-tubes-off.jpg', ...Array.from({length:5}, (_,i) => 'stage-light-'+(i+1)+'.png'),
     ...Array.from({length:5}, (_,i) => 'stage-v2-light-'+(i+1)+'.png')];
   const images = await Promise.all(files.map(file => new Promise((resolve,reject) => {
@@ -256,7 +257,7 @@ async function createStageRenderer(canvas) {
   const noFronts = new Float32Array(20);
 
   return {
-    draw(strengths, hues, motion, blackout = false, fronts = null, version = 'v1', storm = 0) {
+    draw(strengths, hues, motion, blackout = false, fronts = null, version = 'v1', storm = 0, tv) {
       if (gl.isContextLost()) return;
       const sharp = version === 'v3' && canvas.clientWidth > 0;
       const pixelWidth = sharp ? Math.max(1920, Math.min(2560,
@@ -271,6 +272,13 @@ async function createStageRenderer(canvas) {
       if (blackout) {
         gl.clearColor(0,0,0,1);
         gl.clear(gl.COLOR_BUFFER_BIT);
+        return;
+      }
+      if (version === 'v4') {
+        drawTV ??= createDistortedTV(gl, vertex, shader);
+        canvas.dataset.version = version;
+        activeVersion = version;
+        drawTV(canvas.width, canvas.height, tv);
         return;
       }
       gl.useProgram(program);

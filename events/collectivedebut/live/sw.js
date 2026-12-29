@@ -1,9 +1,9 @@
 'use strict';
 
-const CACHE = 'sign282-live-2026-12-27-v22';
+const CACHE = 'sign282-live-2026-12-27-v25';
 const ASSETS = [
   './', './index.html', './app.js', './phone-panel.js', './qrcode.js', './remote.html', './remote-online.js', './audio-worklet.js', './spectrum.js',
-  './stage-renderer.js',
+  './stage-renderer.js', './distorted-tv.js',
   './assets/stage-tubes-off.jpg', './assets/stage-light-1.png', './assets/stage-light-2.png',
   './assets/stage-light-3.png', './assets/stage-light-4.png', './assets/stage-light-5.png',
   ...Array.from({length:5}, (_, i) => './assets/stage-v2-light-'+(i+1)+'.png')

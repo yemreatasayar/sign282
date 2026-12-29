@@ -12,6 +12,8 @@ label{display:grid;gap:.45rem}
 select,button{font:inherit;color:inherit;background:#242427;border:1px solid #49494d;border-radius:.5rem;padding:.7rem;min-height:44px}
 input[type=range]{width:100%;margin:0;accent-color:#00efff;min-height:44px}
 .buttons{display:grid;grid-template-columns:1fr 1fr;gap:.65rem}
+
+#tv-controls[hidden],#remote-color[hidden]{display:none}
 </style>
 <script src="./remote-online.js" defer></script>
 </head>
@@ -19,10 +21,18 @@ input[type=range]{width:100%;margin:0;accent-color:#00efff;min-height:44px}
 <h1>Sign282 Remote</h1>
 <p id="status" role="status">Connecting…</p>
 <fieldset id="controls" disabled>
-<label>Stage <select data-setting="version"><option value="v1">V1</option><option value="v2">V2</option><option value="v3">V3 · Arc Field</option></select></label>
-<label>Color <select data-setting="color"><option value="auto">Auto · Soft</option><option value="flow">Counterflow</option><option value="storm" hidden disabled>Voltage Storm</option><option value="0">Red</option><option value="1">Magenta</option><option value="2">Cyan</option><option value="3">Green</option><option value="4">Orange</option><option value="white">White</option></select></label>
+<label>Stage <select data-setting="version"><option value="v1">V1</option><option value="v2">V2</option><option value="v3">V3 · Arc Field</option><option value="v4">V4 · Distorted TV</option></select></label>
+<label id="remote-color">Color <select data-setting="color"><option value="auto">Auto · Soft</option><option value="flow">Counterflow</option><option value="storm" hidden disabled>Voltage Storm</option><option value="0">Red</option><option value="1">Magenta</option><option value="2">Cyan</option><option value="3">Green</option><option value="4">Orange</option><option value="white">White</option></select></label>
 <label>Sensitivity <input data-setting="sensitivity" type="range" min=".5" max="2" step=".05" value="1"></label>
 <label>Intensity <input data-setting="brightness" type="range" min=".2" max="1.5" step=".05" value="1"></label>
+<fieldset id="tv-controls" hidden>
+    <legend>Distorted TV</legend>
+    <label>Distortion <input data-setting="tv-distortion" type="range" min="0" max="1" step=".01" value=".8"></label>
+    <label>Noise <input data-setting="tv-noise" type="range" min="0" max="1" step=".01" value=".42"></label>
+    <label>Bloom <input data-setting="tv-bloom" type="range" min="0" max="1" step=".01" value=".55"></label>
+    <label>Color cadence <select data-setting="tv-color-cadence"><option value="1">Every beat</option><option value="2">Every 2 beats</option><option value="4" selected>Every 4 beats</option><option value="8">Every 8 beats</option></select></label>
+    <label><input data-setting="tv-reduced-flash" type="checkbox" checked> Reduced flash</label>
+  </fieldset>
 <div class="buttons"><button data-blackout="true">Blackout</button><button data-blackout="false">Restore</button></div>
 </fieldset>
 </main></body>
