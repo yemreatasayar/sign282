@@ -44,7 +44,16 @@ function createDistortedTV(gl, vertex, compileShader) {
       float interference=controls.y;
       // Shift signal coordinates while scanlines and phosphor stay on the glass.
       float y=uv.y;
-      if (verticalRoll) y=fract(y-.28*sin(time*1.35));
+      if (verticalRoll) {
+        float drift=.16*sin(time*1.35);
+        float cycle=floor(time/18.);
+        float elapsed=mod(time,18.);
+        float start=5.+5.*hash(vec2(cycle,17.));
+        float turns=1.+floor(3.*hash(vec2(cycle,41.)));
+        float direction=mod(cycle,2.)<1. ? 1. : -1.;
+        float progress=smoothstep(start,start+2.+turns*.85,elapsed);
+        y=fract(y-drift-direction*turns*progress);
+      }
       float slow=time*.092+phrase*7.;
       float tracking=noise(vec2(y*8.,time*3.1));
       float tear=sign(tracking-.53)*pow(abs(tracking-.53)*2.,2.2);
