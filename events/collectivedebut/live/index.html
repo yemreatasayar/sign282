@@ -48,6 +48,7 @@ dialog{max-width:min(360px,calc(100% - 24px));background:#151517;color:#eee;bord
   </div>
   <fieldset id="tv-controls" hidden>
     <legend>Distorted TV</legend>
+    <label>TV mode <select id="tv-motion"><option value="normal">Normal</option><option value="roll">Vertical Roll</option></select></label>
     <label>Distortion <input id="tv-distortion" type="range" min="0" max="1" step=".01" value=".8"></label>
     <label>Noise <input id="tv-noise" type="range" min="0" max="1" step=".01" value=".42"></label>
     <label>Bloom <input id="tv-bloom" type="range" min="0" max="1" step=".01" value=".55"></label>

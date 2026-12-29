@@ -17,7 +17,7 @@ function enablePhoneRemote() {
   function settings() {
     const version = $('version').value;
     const color = $('color').value;
-    const tv = Object.fromEntries(['tv-distortion','tv-noise','tv-bloom','tv-color-cadence','tv-reduced-flash'].map(key => {
+    const tv = Object.fromEntries(['tv-motion','tv-distortion','tv-noise','tv-bloom','tv-color-cadence','tv-reduced-flash'].map(key => {
       const input = $(key);
       return [key, input.type === 'checkbox' ? input.checked : input.value];
     }));
@@ -39,7 +39,7 @@ function enablePhoneRemote() {
     socket.onmessage = event => {
       let data;
       try { data = JSON.parse(event.data); } catch { return; }
-      for (const key of ['version','color','brightness','sensitivity','blackout','tv-distortion','tv-noise','tv-bloom','tv-color-cadence','tv-reduced-flash']) {
+      for (const key of ['version','color','brightness','sensitivity','blackout','tv-motion','tv-distortion','tv-noise','tv-bloom','tv-color-cadence','tv-reduced-flash']) {
         if (!(key in data)) continue;
         if (key === 'blackout') {
           if (blackout !== data[key]) toggleBlackout();
@@ -59,7 +59,7 @@ function enablePhoneRemote() {
     };
   }
 
-  for (const key of ['version','color','brightness','sensitivity','tv-distortion','tv-noise','tv-bloom','tv-color-cadence','tv-reduced-flash']) {
+  for (const key of ['version','color','brightness','sensitivity','tv-motion','tv-distortion','tv-noise','tv-bloom','tv-color-cadence','tv-reduced-flash']) {
     $(key).addEventListener('change', event => {
       if (paired && event.isTrusted) send();
     });

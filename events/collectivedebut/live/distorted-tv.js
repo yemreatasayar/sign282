@@ -11,6 +11,7 @@ function createDistortedTV(gl, vertex, compileShader) {
     uniform vec4 controls;
     uniform vec3 tint;
     uniform float phrase;
+    uniform bool verticalRoll;
     uniform float waveform[32];
 
     float hash(vec2 p) {
@@ -41,7 +42,9 @@ function createDistortedTV(gl, vertex, compileShader) {
       float gentle=controls.w;
       float distortion=controls.x;
       float interference=controls.y;
+      // Shift signal coordinates while scanlines and phosphor stay on the glass.
       float y=uv.y;
+      if (verticalRoll) y=fract(y-.28*sin(time*1.35));
       float slow=time*.092+phrase*7.;
       float tracking=noise(vec2(y*8.,time*3.1));
       float tear=sign(tracking-.53)*pow(abs(tracking-.53)*2.,2.2);
@@ -81,7 +84,7 @@ function createDistortedTV(gl, vertex, compileShader) {
       }
 
       signal*=1.-smoothstep(.96,.999,y);
-      float line=sin(y*resolution.y*3.14159265);
+      float line=sin(uv.y*resolution.y*3.14159265);
       float phosphor=.91+.09*sin(uv.x*resolution.x*2.0944);
       float grain=hash(floor(uv*resolution)+vec2(17.,31.)*floor(time*26.));
       float fleck=smoothstep(.997,.9997,hash(floor(uv*vec2(205.,360.))+vec2(13.,29.)*floor(time*6.)));
@@ -97,7 +100,7 @@ function createDistortedTV(gl, vertex, compileShader) {
   gl.linkProgram(program);
   gl.deleteShader(shader);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
-  const uniforms = Object.fromEntries(['resolution','time','audio','controls','tint','phrase']
+  const uniforms = Object.fromEntries(['resolution','time','audio','controls','tint','phrase','verticalRoll']
     .map(name => [name, gl.getUniformLocation(program, name)]));
   const waveform = gl.getUniformLocation(program, 'waveform[0]');
   const flatWave = new Float32Array(32).fill(.5);
@@ -110,7 +113,8 @@ function createDistortedTV(gl, vertex, compileShader) {
     gl.uniform4f(uniforms.controls, ...values.slice(4,8));
     gl.uniform3f(uniforms.tint, ...values.slice(8,11));
     gl.uniform1f(uniforms.phrase, values[11]);
-    gl.uniform1fv(waveform, values.length === 44 ? values.slice(12) : flatWave);
+    gl.uniform1i(uniforms.verticalRoll, values[44] === 1 ? 1 : 0);
+    gl.uniform1fv(waveform, values.length >= 44 ? values.slice(12,44) : flatWave);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
   };
 }
@@ -142,5 +146,6 @@ function distortedTVFrame(now, dt, lastBeat, beat, energy, sensitivity, audible,
     }
   }
   return [kick, energy[0]*gain, (energy[2]+energy[3])*.5*gain, energy[4]*gain,
-    distortion, noise, bloom, Number(reduced), ...accent, phrase, ...waveform];
+    distortion, noise, bloom, Number(reduced), ...accent, phrase, ...waveform,
+    Number(document.getElementById('tv-motion').value === 'roll')];
 }
